@@ -1,0 +1,24 @@
+@using GreenhouseDashboard.Services
+
+<div class="service-status-bar">
+    <div class="status-bar-header">
+        <span class="icon">🔗</span>
+        <span class="title">Arrowhead Services</span>
+    </div>
+    <div class="service-list">
+        @foreach (var service in Services)
+        {
+            <div class="service-item @(service.IsHealthy ? "healthy" : "unhealthy")">
+                <span class="service-indicator">@(service.IsHealthy ? "🟢" : "🔴")</span>
+                <span class="service-name">@service.ServiceName</span>
+            </div>
+        }
+    </div>
+    <div class="last-check">
+        Last check: @(Services.FirstOrDefault()?.CheckedAt.ToString("HH:mm:ss") ?? "Never")
+    </div>
+</div>
+
+@code {
+    [Parameter] public List<ServiceHealthStatus> Services { get; set; } = new();
+}

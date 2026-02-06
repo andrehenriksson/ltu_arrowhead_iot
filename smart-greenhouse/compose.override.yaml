@@ -1,0 +1,42 @@
+# Smart Greenhouse - Development Override
+#
+# This file is automatically loaded when running: docker compose up
+# It configures all services for development mode (no SSL, declared authentication)
+
+services:
+  greenhouse-sensors:
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - Arrowhead__SslEnabled=false
+      - Arrowhead__AuthenticationPolicy=Declared
+
+  weather-station:
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - Arrowhead__SslEnabled=false
+      - Arrowhead__AuthenticationPolicy=Declared
+
+  irrigation-controller:
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - Arrowhead__SslEnabled=false
+      - Arrowhead__AuthenticationPolicy=Declared
+
+  greenhouse-actuators:
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - Arrowhead__SslEnabled=false
+      - Arrowhead__AuthenticationPolicy=Declared
+
+  climate-controller:
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - Arrowhead__SslEnabled=false
+      - Arrowhead__AuthenticationPolicy=Declared
+
+  greenhouse-dashboard:
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - GreenhouseServices__UseSsl=false
+      - GreenhouseServices__AuthenticationMode=Declared
+      - GreenhouseServices__DeclaredSystemName=greenhouse-dashboard

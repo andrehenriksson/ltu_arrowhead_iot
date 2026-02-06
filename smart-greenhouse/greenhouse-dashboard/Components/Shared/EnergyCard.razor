@@ -1,0 +1,56 @@
+@using Greenhouse.Common.Dto
+
+<div class="energy-card">
+    <div class="card-header">
+        <span class="card-icon">💡</span>
+        <h3>Energy Saving</h3>
+    </div>
+    
+    @if (Recommendation != null)
+    {
+        <div class="card-content">
+            <div class="recommendation-header">
+                <span class="recommendation-type">@(Recommendation.RecommendationType?.Replace("_", " ") ?? "Unknown")</span>
+                <span class="savings-badge">~@Recommendation.EstimatedSavings.ToString("F0")% savings</span>
+            </div>
+            
+            <p class="recommendation-reason">@(Recommendation.Reason ?? "No details available")</p>
+            
+            @if (Recommendation.Actions?.Any() == true)
+            {
+                <div class="recommended-actions">
+                    <h4>Suggested Actions:</h4>
+                    <ul>
+                        @foreach (var action in Recommendation.Actions)
+                        {
+                            <li>
+                                <strong>@action.ActuatorType:</strong> @action.SuggestedCommand
+                                @if (action.SuggestedLevel.HasValue)
+                                {
+                                    <span> (@action.SuggestedLevel%)</span>
+                                }
+                                <br />
+                                <small>@action.Rationale</small>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            }
+            
+            <div class="valid-until">
+                Valid until: @Recommendation.ValidUntil.ToString("HH:mm")
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="card-content no-data">
+            <p>No recommendations at this time</p>
+            <span class="subtext">System is operating efficiently</span>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public EnergySavingRecommendationDto? Recommendation { get; set; }
+}

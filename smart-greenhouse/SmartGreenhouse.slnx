@@ -1,0 +1,12 @@
+<Solution>
+  <Project Path="Arrowhead.Client/Arrowhead.Client.csproj" />
+  <Project Path="Arrowhead.Consumer/Arrowhead.Consumer.csproj" />
+  <Project Path="Arrowhead.Provider/Arrowhead.Provider.csproj" />
+  <Project Path="climate-controller/climate-controller.csproj" />
+  <Project Path="greenhouse-actuators/greenhouse-actuators.csproj" />
+  <Project Path="greenhouse-dashboard/greenhouse-dashboard.csproj" />
+  <Project Path="greenhouse-sensors/greenhouse-sensors.csproj" />
+  <Project Path="Greenhouse.Common/Greenhouse.Common.csproj" />
+  <Project Path="irrigation-controller/irrigation-controller.csproj" />
+  <Project Path="weather-station/weather-station.csproj" />
+</Solution>

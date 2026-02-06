@@ -1,0 +1,73 @@
+@using Greenhouse.Common.Dto
+
+<div class="actuator-card">
+    <div class="card-header">
+        <span class="card-icon">🌬️</span>
+        <h3>Actuators</h3>
+        <span class="status-indicator @(IsOnline ? "online" : "offline")">
+            @(IsOnline ? "●" : "○")
+        </span>
+    </div>
+    
+    @if (Actuators != null && Actuators.Any())
+    {
+        <div class="card-content actuator-list">
+            @foreach (var actuator in Actuators)
+            {
+                <div class="actuator-item">
+                    <div class="actuator-info">
+                        <span class="actuator-icon">@GetActuatorIcon(actuator.ActuatorType)</span>
+                        <span class="actuator-name">@actuator.ActuatorType</span>
+                    </div>
+                    <div class="actuator-status">
+                        <span class="status-badge @(actuator.IsActive ? "active" : "inactive")">
+                            @(actuator.IsActive ? "ON" : "OFF")
+                        </span>
+                        @if (actuator.IsActive && actuator.Level > 0)
+                        {
+                            <span class="level">@actuator.Level%</span>
+                        }
+                    </div>
+                    <div class="actuator-controls">
+                        <button class="btn-control start" @onclick="@(() => OnControlClick(actuator.ActuatorType, "START"))" disabled="@(!IsOnline || actuator.IsActive)">
+                            ▶
+                        </button>
+                        <button class="btn-control stop" @onclick="@(() => OnControlClick(actuator.ActuatorType, "STOP"))" disabled="@(!IsOnline || !actuator.IsActive)">
+                            ⏹
+                        </button>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="card-content no-data">
+            <p>No actuator data available</p>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public List<ActuatorStatusDto>? Actuators { get; set; }
+    [Parameter] public bool IsOnline { get; set; }
+    [Parameter] public EventCallback<(string ActuatorType, string Command)> OnControl { get; set; }
+
+    private string GetActuatorIcon(string actuatorType)
+    {
+        return actuatorType?.ToUpperInvariant() switch
+        {
+            "FAN" => "🌀",
+            "HUMIDIFIER" => "💨",
+            "HEATER" => "🔥",
+            "COOLER" => "❄️",
+            "LIGHT" => "💡",
+            _ => "⚙️"
+        };
+    }
+
+    private async Task OnControlClick(string actuatorType, string command)
+    {
+        await OnControl.InvokeAsync((actuatorType, command));
+    }
+}

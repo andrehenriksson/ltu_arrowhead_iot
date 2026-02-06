@@ -1,0 +1,98 @@
+@using Greenhouse.Common.Dto
+
+<div class="sensor-card @GetStatusClass()">
+    <div class="card-header">
+        <span class="card-icon">@Icon</span>
+        <h3>@Title</h3>
+        <span class="status-indicator @(IsOnline ? "online" : "offline")">
+            @(IsOnline ? "●" : "○")
+        </span>
+    </div>
+    
+    @if (Conditions != null)
+    {
+        <div class="card-content">
+            <div class="metric">
+                <span class="metric-label">Temperature</span>
+                <span class="metric-value">@Conditions.Temperature.ToString("F1")°C</span>
+                <div class="metric-bar">
+                    <div class="metric-fill temperature" style="width: @GetTemperaturePercent()%"></div>
+                </div>
+            </div>
+            
+            <div class="metric">
+                <span class="metric-label">Humidity</span>
+                <span class="metric-value">@Conditions.Humidity.ToString("F0")%</span>
+                <div class="metric-bar">
+                    <div class="metric-fill humidity" style="width: @Conditions.Humidity%"></div>
+                </div>
+            </div>
+            
+            <div class="metric">
+                <span class="metric-label">CO₂ Level</span>
+                <span class="metric-value">@Conditions.Co2Level.ToString("F0") ppm</span>
+                <div class="metric-bar">
+                    <div class="metric-fill co2" style="width: @GetCo2Percent()%"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card-footer">
+            <span class="status-text">@GetOverallStatus()</span>
+            <span class="timestamp">@Conditions.Timestamp.ToString("HH:mm:ss")</span>
+        </div>
+    }
+    else
+    {
+        <div class="card-content no-data">
+            <p>No data available</p>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public string Title { get; set; } = "Plant Chamber";
+    [Parameter] public string Icon { get; set; } = "🌡️";
+    [Parameter] public PlantConditionsDto? Conditions { get; set; }
+    [Parameter] public bool IsOnline { get; set; }
+
+    private double GetTemperaturePercent()
+    {
+        if (Conditions == null) return 0;
+        // Scale: 0-50°C
+        return Math.Min(100, Math.Max(0, (Conditions.Temperature / 50.0) * 100));
+    }
+
+    private double GetCo2Percent()
+    {
+        if (Conditions == null) return 0;
+        // Scale: 0-2000 ppm
+        return Math.Min(100, Math.Max(0, (Conditions.Co2Level / 2000.0) * 100));
+    }
+
+    private string GetOverallStatus()
+    {
+        if (Conditions == null) return "Unknown";
+        
+        var temp = Conditions.Temperature;
+        var humidity = Conditions.Humidity;
+        var co2 = Conditions.Co2Level;
+        
+        // Optimal ranges for greenhouse plants
+        var tempOk = temp >= 18 && temp <= 28;
+        var humidityOk = humidity >= 50 && humidity <= 80;
+        var co2Ok = co2 >= 400 && co2 <= 1200;
+        
+        if (tempOk && humidityOk && co2Ok) return "OPTIMAL ✅";
+        if (!tempOk && !humidityOk && !co2Ok) return "CRITICAL ❌";
+        return "ATTENTION ⚠️";
+    }
+
+    private string GetStatusClass()
+    {
+        var status = GetOverallStatus();
+        if (status.Contains("OPTIMAL")) return "status-optimal";
+        if (status.Contains("CRITICAL")) return "status-critical";
+        return "status-warning";
+    }
+}

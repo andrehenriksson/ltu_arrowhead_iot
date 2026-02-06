@@ -1,0 +1,74 @@
+@using Greenhouse.Common.Dto
+
+<div class="decision-log-card">
+    <div class="card-header">
+        <span class="card-icon">🧠</span>
+        <h3>Climate Decisions</h3>
+        <button class="btn-trigger" @onclick="OnTriggerClick" title="Trigger orchestration">
+            🔄
+        </button>
+    </div>
+    
+    <div class="card-content">
+        @if (Decisions?.Any() == true)
+        {
+            <div class="decision-list">
+                @foreach (var decision in Decisions.OrderByDescending(d => d.Timestamp).Take(10))
+                {
+                    <div class="decision-item">
+                        <span class="decision-time">@decision.Timestamp.ToString("HH:mm:ss")</span>
+                        <span class="decision-type @GetDecisionTypeClass(decision.DecisionType)">
+                            @GetDecisionIcon(decision.DecisionType) @decision.DecisionType
+                        </span>
+                        <span class="decision-trigger">@decision.Trigger</span>
+                        <span class="decision-confidence">@((decision.Confidence * 100).ToString("F0"))%</span>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="no-data">
+                <p>No decisions recorded yet</p>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public IEnumerable<ClimateDecisionDto>? Decisions { get; set; }
+    [Parameter] public EventCallback OnTrigger { get; set; }
+
+    private string GetDecisionIcon(string decisionType)
+    {
+        return decisionType?.ToUpperInvariant() switch
+        {
+            "IRRIGATE" => "💧",
+            "VENTILATE" => "🌬️",
+            "HEAT" => "🔥",
+            "COOL" => "❄️",
+            "HUMIDIFY" => "💨",
+            "IDLE" => "✅",
+            _ => "⚙️"
+        };
+    }
+
+    private string GetDecisionTypeClass(string decisionType)
+    {
+        return decisionType?.ToUpperInvariant() switch
+        {
+            "IRRIGATE" => "decision-irrigate",
+            "VENTILATE" => "decision-ventilate",
+            "HEAT" => "decision-heat",
+            "COOL" => "decision-cool",
+            "HUMIDIFY" => "decision-humidify",
+            "IDLE" => "decision-idle",
+            _ => ""
+        };
+    }
+
+    private async Task OnTriggerClick()
+    {
+        await OnTrigger.InvokeAsync();
+    }
+}

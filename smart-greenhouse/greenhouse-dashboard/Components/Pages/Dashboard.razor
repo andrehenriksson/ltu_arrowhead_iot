@@ -1,0 +1,112 @@
+@page "/"
+@using Greenhouse.Common.Dto
+@using GreenhouseDashboard.Services
+@inject DataAggregationService DataService
+@inject GreenhouseApiClient ApiClient
+@implements IDisposable
+
+<PageTitle>Smart Greenhouse Dashboard</PageTitle>
+
+<div class="dashboard">
+    <header class="dashboard-header">
+        <div class="header-left">
+            <span class="logo">🌱</span>
+            <h1>Smart Greenhouse</h1>
+        </div>
+        <div class="header-right">
+            <span class="connection-status @(DataService.IsConnected ? "connected" : "disconnected")">
+                @(DataService.IsConnected ? "🟢 Connected" : "🔴 Disconnected")
+            </span>
+            <span class="last-update">
+                Last update: @(DataService.LastUpdateTime != default ? DataService.LastUpdateTime.ToString("HH:mm:ss") : "Never")
+            </span>
+        </div>
+    </header>
+
+    <main class="dashboard-grid">
+        <!-- Row 1: Environment Overview -->
+        <section class="grid-row environment-row">
+            <SensorCard 
+                Title="Plant Chamber (Zone A)"
+                Icon="🌡️"
+                Conditions="@DataService.CurrentPlantConditions"
+                IsOnline="@(IsServiceOnline("greenhouse-sensors"))" />
+            
+            <WeatherCard 
+                Weather="@DataService.CurrentWeatherData"
+                IsOnline="@(IsServiceOnline("weather-station"))" />
+        </section>
+
+        <!-- Row 2: Controls -->
+        <section class="grid-row controls-row">
+            <ActuatorCard 
+                Actuators="@DataService.CurrentActuatorStatuses"
+                IsOnline="@(IsServiceOnline("greenhouse-actuators"))"
+                OnControl="@HandleActuatorControl" />
+            
+            <IrrigationCard 
+                Status="@DataService.CurrentIrrigationStatus"
+                IsOnline="@(IsServiceOnline("irrigation-controller"))"
+                OnControl="@HandleIrrigationControl" />
+            
+            <EnergyCard 
+                Recommendation="@DataService.CurrentRecommendation" />
+        </section>
+
+        <!-- Row 3: Intelligence -->
+        <section class="grid-row intelligence-row">
+            <DecisionLogCard 
+                Decisions="@DataService.DecisionHistory"
+                OnTrigger="@HandleTriggerOrchestration" />
+        </section>
+
+        <!-- Service Status Bar -->
+        <footer class="status-footer">
+            <ServiceStatusBar Services="@DataService.ServiceHealthStatuses" />
+        </footer>
+    </main>
+</div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        DataService.OnDataUpdated += HandleDataUpdated;
+    }
+
+    private void HandleDataUpdated()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    private bool IsServiceOnline(string serviceName)
+    {
+        return DataService.ServiceHealthStatuses
+            .FirstOrDefault(s => s.ServiceName == serviceName)?.IsHealthy ?? false;
+    }
+
+    private async Task HandleActuatorControl((string ActuatorType, string Command) control)
+    {
+        var command = new ActuatorCommandDto(control.ActuatorType, control.Command);
+        await ApiClient.ControlActuatorAsync(command);
+        await DataService.RefreshAllDataAsync();
+    }
+
+    private async Task HandleIrrigationControl(string command)
+    {
+        var irrigationCommand = new IrrigationCommandDto(command, command == "START" ? 300 : null);
+        await ApiClient.ControlIrrigationAsync(irrigationCommand);
+        await DataService.RefreshAllDataAsync();
+    }
+
+    private async Task HandleTriggerOrchestration()
+    {
+        await ApiClient.TriggerOrchestrationAsync();
+        await Task.Delay(1000); // Wait for orchestration to complete
+        await DataService.RefreshAllDataAsync();
+    }
+
+    public void Dispose()
+    {
+        DataService.OnDataUpdated -= HandleDataUpdated;
+    }
+}

@@ -1,0 +1,730 @@
+/* ============================================================================
+   Smart Greenhouse Dashboard - Main Styles
+   ============================================================================ */
+
+:root {
+    --bg-primary: #0f172a;
+    --bg-secondary: #1e293b;
+    --bg-card: #334155;
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --accent-green: #22c55e;
+    --accent-blue: #3b82f6;
+    --accent-yellow: #eab308;
+    --accent-red: #ef4444;
+    --accent-cyan: #06b6d4;
+    --border-color: #475569;
+    --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.3);
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html, body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+}
+
+/* ============================================================================
+   Dashboard Layout
+   ============================================================================ */
+
+.dashboard {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.dashboard-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 2rem;
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.header-left .logo {
+    font-size: 2rem;
+}
+
+.header-left h1 {
+    font-size: 1.5rem;
+    font-weight: 600;
+}
+
+.header-right {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+}
+
+.connection-status.connected {
+    color: var(--accent-green);
+}
+
+.connection-status.disconnected {
+    color: var(--accent-red);
+}
+
+.dashboard-grid {
+    flex: 1;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.grid-row {
+    display: grid;
+    gap: 1.5rem;
+}
+
+.environment-row {
+    grid-template-columns: 1fr 1fr;
+}
+
+.controls-row {
+    grid-template-columns: 1fr 1fr 1fr;
+}
+
+.intelligence-row {
+    grid-template-columns: 1fr;
+}
+
+/* ============================================================================
+   Card Base Styles
+   ============================================================================ */
+
+.sensor-card,
+.weather-card,
+.actuator-card,
+.irrigation-card,
+.energy-card,
+.decision-log-card {
+    background: var(--bg-secondary);
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+}
+
+.card-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1rem 1.25rem;
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.card-header h3 {
+    flex: 1;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.card-icon {
+    font-size: 1.25rem;
+}
+
+.card-content {
+    padding: 1.25rem;
+}
+
+.card-footer {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.75rem 1.25rem;
+    background: rgba(0, 0, 0, 0.2);
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+.no-data {
+    text-align: center;
+    color: var(--text-secondary);
+    padding: 2rem 1rem;
+}
+
+.no-data .subtext {
+    font-size: 0.75rem;
+    opacity: 0.7;
+}
+
+/* ============================================================================
+   Status Indicators
+   ============================================================================ */
+
+.status-indicator {
+    font-size: 0.75rem;
+}
+
+.status-indicator.online {
+    color: var(--accent-green);
+}
+
+.status-indicator.offline {
+    color: var(--accent-red);
+}
+
+.status-text {
+    font-weight: 600;
+}
+
+/* ============================================================================
+   Sensor Card Specific
+   ============================================================================ */
+
+.sensor-card.status-optimal {
+    border-color: var(--accent-green);
+}
+
+.sensor-card.status-warning {
+    border-color: var(--accent-yellow);
+}
+
+.sensor-card.status-critical {
+    border-color: var(--accent-red);
+}
+
+.metric {
+    margin-bottom: 1rem;
+}
+
+.metric:last-child {
+    margin-bottom: 0;
+}
+
+.metric-label {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    margin-bottom: 0.25rem;
+}
+
+.metric-value {
+    display: block;
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+
+.metric-bar {
+    height: 6px;
+    background: var(--bg-card);
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.metric-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.5s ease;
+}
+
+.metric-fill.temperature {
+    background: linear-gradient(90deg, var(--accent-cyan), var(--accent-yellow), var(--accent-red));
+}
+
+.metric-fill.humidity {
+    background: linear-gradient(90deg, var(--accent-yellow), var(--accent-blue));
+}
+
+.metric-fill.co2 {
+    background: linear-gradient(90deg, var(--accent-green), var(--accent-yellow), var(--accent-red));
+}
+
+.metric-fill.water {
+    background: var(--accent-blue);
+}
+
+.metric-fill.water.warning {
+    background: var(--accent-yellow);
+}
+
+.metric-fill.water.critical {
+    background: var(--accent-red);
+}
+
+/* ============================================================================
+   Weather Card Specific
+   ============================================================================ */
+
+.weather-content {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.weather-main {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem;
+    background: var(--bg-card);
+    border-radius: 8px;
+}
+
+.weather-icon {
+    font-size: 2.5rem;
+}
+
+.weather-condition {
+    font-size: 1.25rem;
+    font-weight: 600;
+    text-transform: capitalize;
+}
+
+.weather-metrics {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+}
+
+.weather-metric {
+    display: flex;
+    flex-direction: column;
+}
+
+.weather-metric .label {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+.weather-metric .value {
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+/* ============================================================================
+   Actuator Card Specific
+   ============================================================================ */
+
+.actuator-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.actuator-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem;
+    background: var(--bg-card);
+    border-radius: 8px;
+}
+
+.actuator-info {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex: 1;
+}
+
+.actuator-icon {
+    font-size: 1.25rem;
+}
+
+.actuator-name {
+    font-weight: 500;
+}
+
+.actuator-status {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.status-badge {
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.status-badge.active {
+    background: var(--accent-green);
+    color: #000;
+}
+
+.status-badge.inactive {
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+}
+
+.level {
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+}
+
+.actuator-controls {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.btn-control {
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.875rem;
+    transition: all 0.2s;
+}
+
+.btn-control:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+
+.btn-control.start {
+    background: var(--accent-green);
+    color: #000;
+}
+
+.btn-control.stop {
+    background: var(--accent-red);
+    color: #fff;
+}
+
+.btn-control:not(:disabled):hover {
+    transform: scale(1.1);
+}
+
+/* ============================================================================
+   Irrigation Card Specific
+   ============================================================================ */
+
+.irrigation-status {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    padding: 1rem;
+    margin-bottom: 1rem;
+    background: var(--bg-card);
+    border-radius: 8px;
+}
+
+.status-icon {
+    font-size: 2rem;
+}
+
+.status-icon.active {
+    animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+.irrigation-details {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin: 1rem 0;
+}
+
+.detail {
+    text-align: center;
+}
+
+.detail .label {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+.detail .value {
+    display: block;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.irrigation-controls {
+    display: flex;
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.btn-irrigation {
+    flex: 1;
+    padding: 0.75rem;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.btn-irrigation:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+
+.btn-irrigation.start {
+    background: var(--accent-green);
+    color: #000;
+}
+
+.btn-irrigation.stop {
+    background: var(--accent-red);
+    color: #fff;
+}
+
+.btn-irrigation:not(:disabled):hover {
+    transform: translateY(-2px);
+}
+
+/* ============================================================================
+   Energy Card Specific
+   ============================================================================ */
+
+.recommendation-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+.recommendation-type {
+    font-weight: 600;
+    font-size: 1.1rem;
+}
+
+.savings-badge {
+    background: var(--accent-green);
+    color: #000;
+    padding: 0.25rem 0.75rem;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.recommendation-reason {
+    color: var(--text-secondary);
+    margin-bottom: 1rem;
+    line-height: 1.5;
+}
+
+.recommended-actions h4 {
+    font-size: 0.875rem;
+    margin-bottom: 0.5rem;
+}
+
+.recommended-actions ul {
+    list-style: none;
+    padding-left: 0;
+}
+
+.recommended-actions li {
+    padding: 0.5rem;
+    margin-bottom: 0.5rem;
+    background: var(--bg-card);
+    border-radius: 6px;
+    font-size: 0.875rem;
+}
+
+.recommended-actions small {
+    color: var(--text-secondary);
+}
+
+.valid-until {
+    text-align: right;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    margin-top: 1rem;
+}
+
+/* ============================================================================
+   Decision Log Card Specific
+   ============================================================================ */
+
+.decision-log-card .card-header {
+    position: relative;
+}
+
+.btn-trigger {
+    background: var(--accent-blue);
+    border: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 1rem;
+    transition: all 0.2s;
+}
+
+.btn-trigger:hover {
+    transform: rotate(180deg);
+}
+
+.decision-list {
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.decision-item {
+    display: grid;
+    grid-template-columns: 80px 140px 1fr 50px;
+    gap: 1rem;
+    padding: 0.75rem;
+    border-bottom: 1px solid var(--border-color);
+    align-items: center;
+    font-size: 0.875rem;
+}
+
+.decision-item:last-child {
+    border-bottom: none;
+}
+
+.decision-time {
+    color: var(--text-secondary);
+    font-family: monospace;
+}
+
+.decision-type {
+    font-weight: 600;
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    background: var(--bg-card);
+}
+
+.decision-type.decision-irrigate { color: var(--accent-blue); }
+.decision-type.decision-ventilate { color: var(--accent-cyan); }
+.decision-type.decision-heat { color: var(--accent-red); }
+.decision-type.decision-cool { color: var(--accent-cyan); }
+.decision-type.decision-humidify { color: var(--accent-blue); }
+.decision-type.decision-idle { color: var(--accent-green); }
+
+.decision-trigger {
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.decision-confidence {
+    text-align: right;
+    color: var(--accent-green);
+    font-weight: 600;
+}
+
+/* ============================================================================
+   Service Status Bar
+   ============================================================================ */
+
+.status-footer {
+    margin-top: auto;
+}
+
+.service-status-bar {
+    background: var(--bg-secondary);
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    padding: 1rem 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+}
+
+.status-bar-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--text-secondary);
+}
+
+.status-bar-header .title {
+    font-weight: 600;
+}
+
+.service-list {
+    display: flex;
+    gap: 1.5rem;
+    flex: 1;
+}
+
+.service-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+}
+
+.service-indicator {
+    font-size: 0.625rem;
+}
+
+.service-name {
+    color: var(--text-secondary);
+}
+
+.service-item.healthy .service-name {
+    color: var(--text-primary);
+}
+
+.last-check {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+/* ============================================================================
+   Responsive Design
+   ============================================================================ */
+
+@media (max-width: 1200px) {
+    .controls-row {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (max-width: 900px) {
+    .environment-row,
+    .controls-row {
+        grid-template-columns: 1fr;
+    }
+    
+    .service-status-bar {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+    }
+    
+    .service-list {
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+}
+
+@media (max-width: 600px) {
+    .dashboard-header {
+        flex-direction: column;
+        gap: 1rem;
+    }
+    
+    .dashboard-grid {
+        padding: 1rem;
+    }
+    
+    .decision-item {
+        grid-template-columns: 1fr 1fr;
+        gap: 0.5rem;
+    }
+}

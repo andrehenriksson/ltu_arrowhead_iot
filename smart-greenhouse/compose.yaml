@@ -1,0 +1,245 @@
+# Smart Greenhouse Docker Compose
+# 
+# Prerequisites: Arrowhead Core must be running (from parent IoT folder: docker compose up -d)
+#
+# Usage:
+#   Development (default): docker compose up
+#   Production:            docker compose -f compose.yaml -f compose.production.yaml up
+#
+# Environment variables:
+#   ARROWHEAD_HOST: Hostname of Arrowhead core services (default: arrowhead-serviceregistry)
+#   ENVIRONMENT: Development or Production (default: Development)
+
+services:
+  # ==========================================================================
+  # Arrowhead Core Health Check (waits for external core to be available)
+  # ==========================================================================
+  arrowhead-check:
+    image: busybox:latest
+    container_name: arrowhead-check
+    networks:
+      - arrowhead-network
+    command: >
+      sh -c "
+        echo 'Waiting for Arrowhead Service Registry on port 8443...'
+        until nc -z arrowhead-serviceregistry 8443; do
+          echo 'Service Registry not available, retrying in 3s...'
+          sleep 3
+        done
+        echo 'Service Registry is available!'
+        echo 'Waiting for Arrowhead Orchestrator on port 8441...'
+        until nc -z arrowhead-serviceorchestration-dynamic 8441; do
+          echo 'Orchestrator not available, retrying in 3s...'
+          sleep 3
+        done
+        echo 'Orchestrator is available!'
+        echo 'Arrowhead Core is ready!'
+      "
+
+  # ==========================================================================
+  # Greenhouse Sensors (Plant Chamber - Zone A)
+  # ==========================================================================
+  greenhouse-sensors:
+    build:
+      context: .
+      dockerfile: greenhouse-sensors/Dockerfile
+    container_name: greenhouse-sensors
+    hostname: greenhouse-sensors
+    networks:
+      - arrowhead-network
+    ports:
+      - "8301:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=${ENVIRONMENT:-Development}
+      - ASPNETCORE_URLS=http://+:8080
+      - Arrowhead__ServiceRegistryAddress=arrowhead-serviceregistry
+      - Arrowhead__ServiceRegistryPort=8443
+      - Arrowhead__OrchestratorAddress=arrowhead-serviceorchestration-dynamic
+      - Arrowhead__OrchestratorPort=8441
+      - System__Addresses__0=greenhouse-sensors
+      - System__Port=8080
+    depends_on:
+      arrowhead-check:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  # ==========================================================================
+  # Weather Station (Climate Control Room - Zone B)
+  # ==========================================================================
+  weather-station:
+    build:
+      context: .
+      dockerfile: weather-station/Dockerfile
+    container_name: weather-station
+    hostname: weather-station
+    networks:
+      - arrowhead-network
+    ports:
+      - "8302:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=${ENVIRONMENT:-Development}
+      - ASPNETCORE_URLS=http://+:8080
+      - Arrowhead__ServiceRegistryAddress=arrowhead-serviceregistry
+      - Arrowhead__ServiceRegistryPort=8443
+      - System__Addresses__0=weather-station
+      - System__Port=8080
+    depends_on:
+      arrowhead-check:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  # ==========================================================================
+  # Irrigation Controller (Climate Control Room - Zone B)
+  # ==========================================================================
+  irrigation-controller:
+    build:
+      context: .
+      dockerfile: irrigation-controller/Dockerfile
+    container_name: irrigation-controller
+    hostname: irrigation-controller
+    networks:
+      - arrowhead-network
+    ports:
+      - "8501:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=${ENVIRONMENT:-Development}
+      - ASPNETCORE_URLS=http://+:8080
+      - Arrowhead__ServiceRegistryAddress=arrowhead-serviceregistry
+      - Arrowhead__ServiceRegistryPort=8443
+      - System__Addresses__0=irrigation-controller
+      - System__Port=8080
+    depends_on:
+      arrowhead-check:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  # ==========================================================================
+  # Greenhouse Actuators (Plant Chamber - Zone A)
+  # ==========================================================================
+  greenhouse-actuators:
+    build:
+      context: .
+      dockerfile: greenhouse-actuators/Dockerfile
+    container_name: greenhouse-actuators
+    hostname: greenhouse-actuators
+    networks:
+      - arrowhead-network
+    ports:
+      - "8502:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=${ENVIRONMENT:-Development}
+      - ASPNETCORE_URLS=http://+:8080
+      - Arrowhead__ServiceRegistryAddress=arrowhead-serviceregistry
+      - Arrowhead__ServiceRegistryPort=8443
+      - System__Addresses__0=greenhouse-actuators
+      - System__Port=8080
+    depends_on:
+      arrowhead-check:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  # ==========================================================================
+  # Climate Controller (Central - Consumer + Provider)
+  # ==========================================================================
+  climate-controller:
+    build:
+      context: .
+      dockerfile: climate-controller/Dockerfile
+    container_name: climate-controller
+    hostname: climate-controller
+    networks:
+      - arrowhead-network
+    ports:
+      - "8401:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=${ENVIRONMENT:-Development}
+      - ASPNETCORE_URLS=http://+:8080
+      - Arrowhead__ServiceRegistryAddress=arrowhead-serviceregistry
+      - Arrowhead__ServiceRegistryPort=8443
+      - Arrowhead__OrchestratorAddress=arrowhead-serviceorchestration-dynamic
+      - Arrowhead__OrchestratorPort=8441
+      - System__Addresses__0=climate-controller
+      - System__Port=8080
+    depends_on:
+      arrowhead-check:
+        condition: service_completed_successfully
+      greenhouse-sensors:
+        condition: service_started
+      weather-station:
+        condition: service_started
+      irrigation-controller:
+        condition: service_started
+      greenhouse-actuators:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  # ==========================================================================
+  # Dashboard (Web UI)
+  # ==========================================================================
+  greenhouse-dashboard:
+    build:
+      context: .
+      dockerfile: greenhouse-dashboard/Dockerfile
+    container_name: greenhouse-dashboard
+    hostname: greenhouse-dashboard
+    networks:
+      - arrowhead-network
+    ports:
+      - "5200:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=${ENVIRONMENT:-Development}
+      - ASPNETCORE_URLS=http://+:8080
+      - GreenhouseServices__SensorsAddress=greenhouse-sensors
+      - GreenhouseServices__SensorsPort=8080
+      - GreenhouseServices__WeatherStationAddress=weather-station
+      - GreenhouseServices__WeatherStationPort=8080
+      - GreenhouseServices__ClimateControllerAddress=climate-controller
+      - GreenhouseServices__ClimateControllerPort=8080
+      - GreenhouseServices__IrrigationControllerAddress=irrigation-controller
+      - GreenhouseServices__IrrigationControllerPort=8080
+      - GreenhouseServices__ActuatorsAddress=greenhouse-actuators
+      - GreenhouseServices__ActuatorsPort=8080
+      - GreenhouseServices__UseSsl=false
+    depends_on:
+      - climate-controller
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+networks:
+  arrowhead-network:
+    external: true
+    name: ltu_arrowhead_iot_default
+
+volumes:
+  greenhouse-data:
+
+

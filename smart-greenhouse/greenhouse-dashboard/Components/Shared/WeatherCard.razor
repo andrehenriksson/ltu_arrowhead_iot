@@ -1,0 +1,73 @@
+@using Greenhouse.Common.Dto
+
+<div class="weather-card">
+    <div class="card-header">
+        <span class="card-icon">🌤️</span>
+        <h3>Weather Station</h3>
+        <span class="status-indicator @(IsOnline ? "online" : "offline")">
+            @(IsOnline ? "●" : "○")
+        </span>
+    </div>
+    
+    @if (Weather != null)
+    {
+        <div class="card-content weather-content">
+            <div class="weather-main">
+                <span class="weather-icon">@GetWeatherIcon()</span>
+                <span class="weather-condition">@Weather.Condition</span>
+            </div>
+            
+            <div class="weather-metrics">
+                <div class="weather-metric">
+                    <span class="label">Outside Temp</span>
+                    <span class="value">@Weather.Temperature.ToString("F1")°C</span>
+                </div>
+                <div class="weather-metric">
+                    <span class="label">Humidity</span>
+                    <span class="value">@Weather.Humidity.ToString("F0")%</span>
+                </div>
+                <div class="weather-metric">
+                    <span class="label">Wind</span>
+                    <span class="value">@Weather.WindSpeed.ToString("F1") m/s</span>
+                </div>
+                <div class="weather-metric">
+                    <span class="label">Precipitation</span>
+                    <span class="value">@Weather.Precipitation.ToString("F1") mm</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card-footer">
+            <span class="timestamp">@Weather.Timestamp.ToString("HH:mm:ss")</span>
+        </div>
+    }
+    else
+    {
+        <div class="card-content no-data">
+            <p>No weather data available</p>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public WeatherDataDto? Weather { get; set; }
+    [Parameter] public bool IsOnline { get; set; }
+
+    private string GetWeatherIcon()
+    {
+        if (Weather == null) return "❓";
+        
+        return Weather.Condition?.ToLowerInvariant() switch
+        {
+            "sunny" or "clear" => "☀️",
+            "cloudy" or "overcast" => "☁️",
+            "partly cloudy" => "⛅",
+            "rainy" or "rain" => "🌧️",
+            "stormy" or "thunderstorm" => "⛈️",
+            "snowy" or "snow" => "❄️",
+            "foggy" or "fog" => "🌫️",
+            "windy" => "💨",
+            _ => "🌡️"
+        };
+    }
+}

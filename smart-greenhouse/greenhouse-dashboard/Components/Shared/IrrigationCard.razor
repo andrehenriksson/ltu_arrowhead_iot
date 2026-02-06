@@ -1,0 +1,94 @@
+@using Greenhouse.Common.Dto
+
+<div class="irrigation-card">
+    <div class="card-header">
+        <span class="card-icon">💧</span>
+        <h3>Irrigation</h3>
+        <span class="status-indicator @(IsOnline ? "online" : "offline")">
+            @(IsOnline ? "●" : "○")
+        </span>
+    </div>
+    
+    @if (Status != null)
+    {
+        <div class="card-content">
+            <div class="irrigation-status">
+                <span class="status-icon @(Status.IsActive ? "active" : "")">
+                    @(Status.IsActive ? "💧" : "💤")
+                </span>
+                <span class="status-text">@(Status.IsActive ? "ACTIVE" : "IDLE")</span>
+            </div>
+            
+            <div class="metric">
+                <span class="metric-label">Water Level</span>
+                <span class="metric-value">@Status.WaterLevel.ToString("F0")%</span>
+                <div class="metric-bar">
+                    <div class="metric-fill water @GetWaterLevelClass()" style="width: @Status.WaterLevel%"></div>
+                </div>
+            </div>
+            
+            <div class="irrigation-details">
+                <div class="detail">
+                    <span class="label">Flow Rate</span>
+                    <span class="value">@Status.FlowRate.ToString("F1") L/min</span>
+                </div>
+                @if (Status.RemainingSeconds.HasValue && Status.RemainingSeconds > 0)
+                {
+                    <div class="detail">
+                        <span class="label">Time Left</span>
+                        <span class="value">@FormatTimeRemaining(Status.RemainingSeconds.Value)</span>
+                    </div>
+                }
+                @if (Status.LastIrrigationTime.HasValue)
+                {
+                    <div class="detail">
+                        <span class="label">Last Run</span>
+                        <span class="value">@Status.LastIrrigationTime.Value.ToString("HH:mm")</span>
+                    </div>
+                }
+            </div>
+            
+            <div class="irrigation-controls">
+                <button class="btn-irrigation start" @onclick="@(() => OnControlClick("START"))" disabled="@(!IsOnline || Status.IsActive)">
+                    ▶ Start
+                </button>
+                <button class="btn-irrigation stop" @onclick="@(() => OnControlClick("STOP"))" disabled="@(!IsOnline || !Status.IsActive)">
+                    ⏹ Stop
+                </button>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="card-content no-data">
+            <p>No irrigation data available</p>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public IrrigationStatusDto? Status { get; set; }
+    [Parameter] public bool IsOnline { get; set; }
+    [Parameter] public EventCallback<string> OnControl { get; set; }
+
+    private string GetWaterLevelClass()
+    {
+        if (Status == null) return "";
+        if (Status.WaterLevel < 20) return "critical";
+        if (Status.WaterLevel < 40) return "warning";
+        return "good";
+    }
+
+    private string FormatTimeRemaining(int seconds)
+    {
+        var ts = TimeSpan.FromSeconds(seconds);
+        return ts.TotalMinutes >= 1 
+            ? $"{(int)ts.TotalMinutes}:{ts.Seconds:D2}" 
+            : $"{ts.Seconds}s";
+    }
+
+    private async Task OnControlClick(string command)
+    {
+        await OnControl.InvokeAsync(command);
+    }
+}

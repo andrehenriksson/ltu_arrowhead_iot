@@ -1,0 +1,96 @@
+# Smart Greenhouse - Production Configuration
+#
+# Usage: docker compose -f compose.yaml -f compose.production.yaml up
+#
+# This configures all services for production mode (SSL, certificate authentication)
+
+services:
+  greenhouse-sensors:
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=https://+:8443
+      - Arrowhead__SslEnabled=true
+      - Arrowhead__AuthenticationPolicy=Certificate
+      - Certificate__KeyStorePath=/app/certificates/greenhousesensors.p12
+      - Certificate__KeyStorePassword=${CERT_PASSWORD:-123456}
+      - Certificate__TrustStorePath=/app/certificates/truststore.p12
+      - Certificate__TrustStorePassword=${CERT_PASSWORD:-123456}
+    volumes:
+      - ./certificates:/app/certificates:ro
+    ports:
+      - "8301:8443"
+
+  weather-station:
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=https://+:8443
+      - Arrowhead__SslEnabled=true
+      - Arrowhead__AuthenticationPolicy=Certificate
+      - Certificate__KeyStorePath=/app/certificates/weatherstation.p12
+      - Certificate__KeyStorePassword=${CERT_PASSWORD:-123456}
+      - Certificate__TrustStorePath=/app/certificates/truststore.p12
+      - Certificate__TrustStorePassword=${CERT_PASSWORD:-123456}
+    volumes:
+      - ./certificates:/app/certificates:ro
+    ports:
+      - "8302:8443"
+
+  irrigation-controller:
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=https://+:8443
+      - Arrowhead__SslEnabled=true
+      - Arrowhead__AuthenticationPolicy=Certificate
+      - Certificate__KeyStorePath=/app/certificates/irrigationcontroller.p12
+      - Certificate__KeyStorePassword=${CERT_PASSWORD:-123456}
+      - Certificate__TrustStorePath=/app/certificates/truststore.p12
+      - Certificate__TrustStorePassword=${CERT_PASSWORD:-123456}
+    volumes:
+      - ./certificates:/app/certificates:ro
+    ports:
+      - "8501:8443"
+
+  greenhouse-actuators:
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=https://+:8443
+      - Arrowhead__SslEnabled=true
+      - Arrowhead__AuthenticationPolicy=Certificate
+      - Certificate__KeyStorePath=/app/certificates/greenhouseactuators.p12
+      - Certificate__KeyStorePassword=${CERT_PASSWORD:-123456}
+      - Certificate__TrustStorePath=/app/certificates/truststore.p12
+      - Certificate__TrustStorePassword=${CERT_PASSWORD:-123456}
+    volumes:
+      - ./certificates:/app/certificates:ro
+    ports:
+      - "8502:8443"
+
+  climate-controller:
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=https://+:8443
+      - Arrowhead__SslEnabled=true
+      - Arrowhead__AuthenticationPolicy=Certificate
+      - Certificate__KeyStorePath=/app/certificates/climatecontroller.p12
+      - Certificate__KeyStorePassword=${CERT_PASSWORD:-123456}
+      - Certificate__TrustStorePath=/app/certificates/truststore.p12
+      - Certificate__TrustStorePassword=${CERT_PASSWORD:-123456}
+    volumes:
+      - ./certificates:/app/certificates:ro
+    ports:
+      - "8401:8443"
+
+  greenhouse-dashboard:
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=https://+:8443
+      - GreenhouseServices__UseSsl=true
+      - GreenhouseServices__AuthenticationMode=Certificate
+      - Certificate__KeyStorePath=/app/certificates/greenhouse-dashboard.p12
+      - Certificate__KeyStorePassword=${CERT_PASSWORD:-123456}
+      - Certificate__TrustStorePath=/app/certificates/truststore.p12
+      - Certificate__TrustStorePassword=${CERT_PASSWORD:-123456}
+    volumes:
+      - ./certificates:/app/certificates:ro
+    ports:
+      - "5200:8443"
