@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ArrowheadPortal.Core/ArrowheadPortal.Core.csproj" />
+    <Project Path="src/ArrowheadPortal.Web/ArrowheadPortal.Web.csproj" />
+  </Folder>
+  <Folder Name="/lib/">
+    <Project Path="../demo-car-csharp2/Arrowhead.Client/Arrowhead.Client.csproj" />
+  </Folder>
+</Solution>

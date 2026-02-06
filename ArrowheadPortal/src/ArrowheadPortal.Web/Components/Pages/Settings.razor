@@ -1,0 +1,183 @@
+@page "/settings"
+@rendermode InteractiveServer
+@inject ArrowheadManagementService ManagementService
+@inject ISnackbar Snackbar
+
+<PageTitle>Settings - Arrowhead Portal</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-4">
+    <MudIcon Icon="@Icons.Material.Filled.Settings" Class="mr-2" />
+    Settings
+</MudText>
+
+<MudGrid>
+    <!-- Service Registry Configuration -->
+    <MudItem xs="12" md="6">
+        <MudPaper Elevation="2" Class="pa-4">
+            <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-3">
+                <MudIcon Icon="@Icons.Material.Filled.AppRegistration" Color="Color.Primary" />
+                <MudText Typo="Typo.h6">Service Registry</MudText>
+            </MudStack>
+            <MudDivider Class="mb-3" />
+            <MudList T="string" Dense="true">
+                <MudListItem T="string" Icon="@Icons.Material.Filled.Link">
+                    <MudText Typo="Typo.body2"><strong>Address:</strong> @_settings.ServiceRegistryAddress</MudText>
+                </MudListItem>
+                <MudListItem T="string" Icon="@Icons.Material.Filled.SettingsEthernet">
+                    <MudText Typo="Typo.body2"><strong>Port:</strong> @_settings.ServiceRegistryPort</MudText>
+                </MudListItem>
+            </MudList>
+        </MudPaper>
+    </MudItem>
+
+    <!-- Consumer Authorization Configuration -->
+    <MudItem xs="12" md="6">
+        <MudPaper Elevation="2" Class="pa-4">
+            <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-3">
+                <MudIcon Icon="@Icons.Material.Filled.Security" Color="Color.Success" />
+                <MudText Typo="Typo.h6">Consumer Authorization</MudText>
+            </MudStack>
+            <MudDivider Class="mb-3" />
+            <MudList T="string" Dense="true">
+                <MudListItem T="string" Icon="@Icons.Material.Filled.Link">
+                    <MudText Typo="Typo.body2"><strong>Address:</strong> @_settings.AuthorizationAddress</MudText>
+                </MudListItem>
+                <MudListItem T="string" Icon="@Icons.Material.Filled.SettingsEthernet">
+                    <MudText Typo="Typo.body2"><strong>Port:</strong> @_settings.AuthorizationPort</MudText>
+                </MudListItem>
+            </MudList>
+        </MudPaper>
+    </MudItem>
+
+    <!-- Dynamic Orchestration Configuration -->
+    <MudItem xs="12" md="6">
+        <MudPaper Elevation="2" Class="pa-4">
+            <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-3">
+                <MudIcon Icon="@Icons.Material.Filled.Hub" Color="Color.Warning" />
+                <MudText Typo="Typo.h6">Dynamic Orchestration</MudText>
+            </MudStack>
+            <MudDivider Class="mb-3" />
+            <MudList T="string" Dense="true">
+                <MudListItem T="string" Icon="@Icons.Material.Filled.Link">
+                    <MudText Typo="Typo.body2"><strong>Address:</strong> @_settings.OrchestratorAddress</MudText>
+                </MudListItem>
+                <MudListItem T="string" Icon="@Icons.Material.Filled.SettingsEthernet">
+                    <MudText Typo="Typo.body2"><strong>Port:</strong> @_settings.OrchestratorPort</MudText>
+                </MudListItem>
+            </MudList>
+        </MudPaper>
+    </MudItem>
+
+    <!-- SSL Configuration -->
+    <MudItem xs="12" md="6">
+        <MudPaper Elevation="2" Class="pa-4">
+            <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-3">
+                <MudIcon Icon="@Icons.Material.Filled.Https" Color="Color.Info" />
+                <MudText Typo="Typo.h6">Authentication</MudText>
+            </MudStack>
+            <MudDivider Class="mb-3" />
+            <MudList T="string" Dense="true">
+                <MudListItem T="string" Icon="@Icons.Material.Filled.VerifiedUser">
+                    <MudText Typo="Typo.body2"><strong>SSL Enabled:</strong></MudText>
+                    <MudChip T="string" Size="Size.Small" Color="@(_settings.SslEnabled ? Color.Success : Color.Warning)">
+                        @(_settings.SslEnabled ? "Yes" : "No")
+                    </MudChip>
+                </MudListItem>
+                <MudListItem T="string" Icon="@Icons.Material.Filled.VpnKey">
+                    <MudText Typo="Typo.body2"><strong>Auth Policy:</strong> @_settings.AuthenticationPolicy</MudText>
+                </MudListItem>
+            </MudList>
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+<!-- Application Info -->
+<MudText Typo="Typo.h6" Class="mt-6 mb-3">Application Information</MudText>
+<MudPaper Elevation="2" Class="pa-4">
+    <MudGrid>
+        <MudItem xs="12" sm="6" md="3">
+            <MudStack AlignItems="AlignItems.Center">
+                <MudIcon Icon="@Icons.Material.Filled.Info" Color="Color.Primary" Size="Size.Large" />
+                <MudText Typo="Typo.subtitle2">Version</MudText>
+                <MudText Typo="Typo.body2" Color="Color.Secondary">1.0.0</MudText>
+            </MudStack>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudStack AlignItems="AlignItems.Center">
+                <MudIcon Icon="@Icons.Material.Filled.Code" Color="Color.Success" Size="Size.Large" />
+                <MudText Typo="Typo.subtitle2">Framework</MudText>
+                <MudText Typo="Typo.body2" Color="Color.Secondary">.NET 8.0 / Blazor</MudText>
+            </MudStack>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudStack AlignItems="AlignItems.Center">
+                <MudIcon Icon="@Icons.Material.Filled.Palette" Color="Color.Warning" Size="Size.Large" />
+                <MudText Typo="Typo.subtitle2">UI Library</MudText>
+                <MudText Typo="Typo.body2" Color="Color.Secondary">MudBlazor</MudText>
+            </MudStack>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudStack AlignItems="AlignItems.Center">
+                <MudIcon Icon="@Icons.Material.Filled.Cloud" Color="Color.Info" Size="Size.Large" />
+                <MudText Typo="Typo.subtitle2">Target</MudText>
+                <MudText Typo="Typo.body2" Color="Color.Secondary">Arrowhead 5.2</MudText>
+            </MudStack>
+        </MudItem>
+    </MudGrid>
+</MudPaper>
+
+<!-- Quick Actions -->
+<MudText Typo="Typo.h6" Class="mt-6 mb-3">Quick Actions</MudText>
+<MudGrid>
+    <MudItem xs="12" sm="6" md="4">
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" FullWidth="true" 
+                   StartIcon="@Icons.Material.Filled.Refresh" OnClick="TestConnections">
+            Test All Connections
+        </MudButton>
+    </MudItem>
+    <MudItem xs="12" sm="6" md="4">
+        <MudButton Variant="Variant.Outlined" Color="Color.Secondary" FullWidth="true" 
+                   StartIcon="@Icons.Material.Filled.Download" Href="https://github.com/eclipse-arrowhead" Target="_blank">
+            Arrowhead Documentation
+        </MudButton>
+    </MudItem>
+    <MudItem xs="12" sm="6" md="4">
+        <MudButton Variant="Variant.Outlined" Color="Color.Info" FullWidth="true" 
+                   StartIcon="@Icons.Material.Filled.BugReport" OnClick="ShowDiagnostics">
+            Show Diagnostics
+        </MudButton>
+    </MudItem>
+</MudGrid>
+
+@code {
+    private ArrowheadSettings _settings = new();
+    private string _protocol = "https";
+
+    protected override void OnInitialized()
+    {
+        _settings = ManagementService.GetSettings();
+        _protocol = _settings.SslEnabled ? "https" : "http";
+    }
+
+    private async Task TestConnections()
+    {
+        Snackbar.Add("Testing connections to Arrowhead services...", Severity.Info);
+        
+        var srHealthy = await ManagementService.CheckServiceRegistryHealthAsync();
+        Snackbar.Add($"Service Registry: {(srHealthy ? "Connected" : "Not reachable")}", srHealthy ? Severity.Success : Severity.Error);
+        
+        var caHealthy = await ManagementService.CheckAuthorizationHealthAsync();
+        Snackbar.Add($"Consumer Authorization: {(caHealthy ? "Connected" : "Not reachable")}", caHealthy ? Severity.Success : Severity.Error);
+        
+        var orchHealthy = await ManagementService.CheckOrchestrationHealthAsync();
+        Snackbar.Add($"Dynamic Orchestration: {(orchHealthy ? "Connected" : "Not reachable")}", orchHealthy ? Severity.Success : Severity.Error);
+    }
+
+    private void ShowDiagnostics()
+    {
+        Snackbar.Add($"Environment: {Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Production"}", Severity.Info);
+        Snackbar.Add($"Machine: {Environment.MachineName}", Severity.Info);
+        Snackbar.Add($"OS: {Environment.OSVersion}", Severity.Info);
+        Snackbar.Add($"Auth Policy: {_settings.AuthenticationPolicy}", Severity.Info);
+    }
+}

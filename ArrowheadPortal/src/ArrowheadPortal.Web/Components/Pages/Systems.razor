@@ -1,0 +1,230 @@
+@page "/systems"
+@rendermode InteractiveServer
+@using ArrowheadPortal.Core.Services
+@using Arrowhead.Client.Dto.System
+@inject ArrowheadManagementService ArrowheadService
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<PageTitle>Systems - Arrowhead Portal</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-4">
+    <MudIcon Icon="@Icons.Material.Filled.Dns" Class="mr-2" />
+    Systems
+</MudText>
+
+<MudPaper Class="pa-4">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+        <MudTextField @bind-Value="_searchString" 
+                      Placeholder="Search systems..." 
+                      Adornment="Adornment.Start" 
+                      AdornmentIcon="@Icons.Material.Filled.Search"
+                      Immediate="true"
+                      Clearable="true"
+                      Style="max-width: 300px;" />
+        <MudSpacer />
+        <MudButton Variant="Variant.Outlined" 
+                   Color="Color.Default" 
+                   StartIcon="@Icons.Material.Filled.Refresh"
+                   OnClick="@LoadSystems"
+                   Disabled="_isLoading">
+            Refresh
+        </MudButton>
+    </MudStack>
+
+    @if (_isLoading)
+    {
+        <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="mb-4" />
+    }
+
+    @if (_systems == null)
+    {
+        <MudText>Loading...</MudText>
+    }
+    else
+    {
+        <MudTable Items="@FilteredSystems" 
+                  Hover="true" 
+                  Striped="true" 
+                  Dense="true"
+                  Bordered="true"
+                  RowsPerPage="10">
+            <HeaderContent>
+                <MudTh>Name</MudTh>
+                <MudTh>Addresses</MudTh>
+                <MudTh>Version</MudTh>
+                <MudTh>Device</MudTh>
+                <MudTh>Created</MudTh>
+                <MudTh Style="width: 100px;">Actions</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Name">
+                    <MudStack Row="true" AlignItems="AlignItems.Center">
+                        <MudIcon Icon="@Icons.Material.Filled.Dns" Size="Size.Small" Color="Color.Primary" />
+                        <MudText Typo="Typo.body2"><strong>@context.Name</strong></MudText>
+                    </MudStack>
+                </MudTd>
+                <MudTd DataLabel="Addresses">
+                    @if (context.Addresses?.Any() == true)
+                    {
+                        <MudStack Row="true" Spacing="1">
+                            @foreach (var addr in context.Addresses.Take(2))
+                            {
+                                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">@addr.Address</MudChip>
+                            }
+                            @if (context.Addresses.Count > 2)
+                            {
+                                <MudChip T="string" Size="Size.Small">+@(context.Addresses.Count - 2)</MudChip>
+                            }
+                        </MudStack>
+                    }
+                    else
+                    {
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">No addresses</MudText>
+                    }
+                </MudTd>
+                <MudTd DataLabel="Version">
+                    <MudChip T="string" Size="Size.Small" Color="Color.Info">@(context.Version ?? "N/A")</MudChip>
+                </MudTd>
+                <MudTd DataLabel="Device">@(context.Device?.Name ?? "N/A")</MudTd>
+                <MudTd DataLabel="Created">@(context.CreatedAt ?? "N/A")</MudTd>
+                <MudTd DataLabel="Actions">
+                    <MudStack Row="true" Spacing="1">
+                        <MudTooltip Text="View Details">
+                            <MudIconButton Icon="@Icons.Material.Filled.Visibility" Size="Size.Small" 
+                                           Color="Color.Info" OnClick="@(() => ViewDetails(context))" />
+                        </MudTooltip>
+                        @if (IsCoreSystem(context.Name))
+                        {
+                            <MudTooltip Text="Core system - cannot be deleted">
+                                <MudIconButton Icon="@Icons.Material.Filled.Lock" Size="Size.Small" 
+                                               Color="Color.Default" Disabled="true" />
+                            </MudTooltip>
+                        }
+                        else
+                        {
+                            <MudTooltip Text="Delete">
+                                <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" 
+                                               Color="Color.Error" OnClick="@(() => DeleteSystem(context))" />
+                            </MudTooltip>
+                        }
+                    </MudStack>
+                </MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText Typo="Typo.body1" Align="Align.Center" Class="pa-4">
+                    No systems found.
+                </MudText>
+            </NoRecordsContent>
+            <PagerContent>
+                <MudTablePager PageSizeOptions="new int[] { 5, 10, 25, 50 }" />
+            </PagerContent>
+        </MudTable>
+        
+        <MudText Typo="Typo.caption" Class="mt-2">
+            Showing @FilteredSystems.Count() of @_systems.Count systems
+        </MudText>
+    }
+</MudPaper>
+
+@code {
+    private List<SystemResponseDto>? _systems;
+    private bool _isLoading = false;
+    private string _searchString = string.Empty;
+
+    // Core Arrowhead systems that should not be deleted
+    private static readonly HashSet<string> CoreSystems = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "ServiceRegistry",
+        "ConsumerAuthorization",
+        "DynamicServiceOrchestration",
+        "SimpleServiceOrchestration"
+    };
+
+    private bool IsCoreSystem(string? name) => !string.IsNullOrEmpty(name) && CoreSystems.Contains(name);
+
+    private IEnumerable<SystemResponseDto> FilteredSystems
+    {
+        get
+        {
+            if (_systems == null)
+                return Enumerable.Empty<SystemResponseDto>();
+
+            if (string.IsNullOrWhiteSpace(_searchString))
+                return _systems;
+
+            var search = _searchString.ToLowerInvariant();
+            return _systems.Where(s =>
+                (s.Name?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                (s.Version?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                (s.Device?.Name?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                s.Addresses.Any(a => a.Address?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false));
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadSystems();
+    }
+
+    private async Task LoadSystems()
+    {
+        _isLoading = true;
+        StateHasChanged();
+
+        try
+        {
+            var response = await ArrowheadService.QuerySystemsAsync();
+            _systems = response?.Entries?.ToList() ?? new List<SystemResponseDto>();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading systems: {ex.Message}");
+            _systems = new List<SystemResponseDto>();
+        }
+        finally
+        {
+            _isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task ViewDetails(SystemResponseDto system)
+    {
+        var parameters = new DialogParameters<SystemDetailsDialog>
+        {
+            { x => x.System, system }
+        };
+        var options = new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true };
+        await DialogService.ShowAsync<SystemDetailsDialog>($"System: {system.Name}", parameters, options);
+    }
+
+    private async Task DeleteSystem(SystemResponseDto system)
+    {
+        var result = await DialogService.ShowMessageBox(
+            "Confirm Delete",
+            $"Are you sure you want to delete system '{system.Name}'? Note: Systems with registered services cannot be deleted.",
+            yesText: "Delete", cancelText: "Cancel");
+
+        if (result == true)
+        {
+            try
+            {
+                var success = await ArrowheadService.DeleteSystemsAsync(new List<string> { system.Name });
+                if (success)
+                {
+                    Snackbar.Add($"System '{system.Name}' deleted successfully", Severity.Success);
+                    await LoadSystems();
+                }
+                else
+                {
+                    Snackbar.Add("Failed to delete system (it may have registered services)", Severity.Error);
+                }
+            }
+            catch (Exception ex)
+            {
+                Snackbar.Add($"Error deleting system: {ex.Message}", Severity.Error);
+            }
+        }
+    }
+}

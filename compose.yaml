@@ -1,0 +1,126 @@
+services:
+
+    # ------------------------------------------
+    # ServiceRegistry
+    # ------------------------------------------
+
+    serviceregistry-db:
+        image: aitiaiiot/arrowhead-serviceregistry-db:5.2.0
+        container_name: arrowhead-serviceregistry-db
+        restart: unless-stopped
+        environment:
+            MYSQL_ROOT_PASSWORD: ${DB_ROOT_PSW}
+            MYSQL_USER: ah-operator
+            MYSQL_PASSWORD: ${DB_AH_OPERATOR_PSW}
+        volumes:
+            - arrowhead_serviceregistry_db_volume:/var/lib/mysql
+        ports:
+            - "7443:3306"
+        healthcheck:
+            test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+            interval: 4s
+            retries: 5
+
+    serviceregistry:
+        image: aitiaiiot/arrowhead-serviceregistry:5.2.0
+        container_name: arrowhead-serviceregistry
+        restart: unless-stopped
+        depends_on:
+            serviceregistry-db:
+                condition: service_healthy
+        environment:
+            SPRING_DATASOURCE_URL: jdbc:mysql://serviceregistry-db:3306/ah_serviceregistry?serverTimezone=UTC
+            DOMAIN_NAME: serviceregistry
+        volumes:
+            - ${CLOUD_DIR}/ServiceRegistry/config:/app/config
+        tmpfs:
+            - /app/config_temp  # Empty tmpfs to prevent entrypoint from overwriting config
+        ports:
+            - "8443:8443"
+
+    # ------------------------------------------    
+    # DynamicServiceOrchestration
+    # ------------------------------------------
+
+    serviceorchestration-dynamic-db:
+        image: aitiaiiot/arrowhead-serviceorchestration-dynamic-db:5.2.0
+        container_name: arrowhead-serviceorchestration-dynamic-db
+        restart: unless-stopped
+        environment:
+            MYSQL_ROOT_PASSWORD: ${DB_ROOT_PSW}
+            MYSQL_USER: ah-operator
+            MYSQL_PASSWORD: ${DB_AH_OPERATOR_PSW}
+        volumes:
+            - arrowhead_serviceorchestration_dynamic_db_volume:/var/lib/mysql
+        ports:
+            - "7441:3306"
+        healthcheck:
+            test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+            interval: 4s
+            retries: 5
+
+    serviceorchestration-dynamic:
+        image: aitiaiiot/arrowhead-serviceorchestration-dynamic:5.2.0
+        container_name: arrowhead-serviceorchestration-dynamic
+        restart: unless-stopped
+        depends_on:
+            serviceorchestration-dynamic-db:
+                condition: service_healthy
+            serviceregistry:
+                condition: service_started
+        environment:
+            SPRING_DATASOURCE_URL: jdbc:mysql://serviceorchestration-dynamic-db:3306/ah_serviceorchestration_dynamic?serverTimezone=UTC
+            DOMAIN_NAME: serviceorchestration-dynamic
+            SERVICE_REGISTRY_ADDRESS: serviceregistry
+        volumes:
+            - ${CLOUD_DIR}/DynamicServiceOrchestration/config:/app/config
+        tmpfs:
+            - /app/config_temp  # Empty tmpfs to prevent entrypoint from overwriting config
+        ports:
+            - "8441:8441"
+
+    # ------------------------------------------
+    # ConsumerAuthorization
+    # ------------------------------------------
+
+    consumerauthorization-db:
+        image: aitiaiiot/arrowhead-consumerauthorization-db:5.2.0
+        container_name: arrowhead-consumerauthorization-db
+        restart: unless-stopped
+        environment:
+            MYSQL_ROOT_PASSWORD: ${DB_ROOT_PSW}
+            MYSQL_USER: ah-operator
+            MYSQL_PASSWORD: ${DB_AH_OPERATOR_PSW}
+        volumes:
+            - arrowhead_consumerauthorization_db_volume:/var/lib/mysql
+        ports:
+            - "7445:3306"
+        healthcheck:
+            test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+            interval: 4s
+            retries: 5
+
+    consumerauthorization:
+        image: aitiaiiot/arrowhead-consumerauthorization:5.2.0
+        container_name: arrowhead-consumerauthorization
+        restart: unless-stopped
+        depends_on:
+            consumerauthorization-db:
+                condition: service_healthy
+            serviceregistry:
+                condition: service_started
+        environment:
+            SPRING_DATASOURCE_URL: jdbc:mysql://consumerauthorization-db:3306/ah_consumer_authorization?serverTimezone=UTC
+            DOMAIN_NAME: consumerauthorization
+            SERVICE_REGISTRY_ADDRESS: serviceregistry
+        volumes:
+            - ${CLOUD_DIR}/ConsumerAuthorization/config:/app/config
+        tmpfs:
+            - /app/config_temp  # Empty tmpfs to prevent entrypoint from overwriting config
+        ports:
+            - "8445:8445"
+
+volumes:
+    arrowhead_serviceregistry_db_volume:
+    arrowhead_serviceorchestration_dynamic_db_volume:
+    arrowhead_consumerauthorization_db_volume:

@@ -1,0 +1,143 @@
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">
+            <MudIcon Icon="@Icons.Material.Filled.Cloud" Class="mr-2" />
+            Service Details
+        </MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudGrid>
+            <MudItem xs="12">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Instance ID</MudText>
+                <MudText Typo="Typo.body2" Style="word-break: break-all;">@Service.InstanceId</MudText>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Service Definition</MudText>
+                <MudText Typo="Typo.body1"><strong>@(Service.ServiceDefinition?.Name ?? "N/A")</strong></MudText>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Version</MudText>
+                <MudText Typo="Typo.body1">@(Service.Version ?? "N/A")</MudText>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Expires At</MudText>
+                <MudText Typo="Typo.body1">@(Service.ExpiresAt ?? "Never")</MudText>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Created At</MudText>
+                <MudText Typo="Typo.body1">@(Service.CreatedAt ?? "N/A")</MudText>
+            </MudItem>
+        </MudGrid>
+
+        <MudDivider Class="my-4" />
+
+        <MudText Typo="Typo.subtitle2" Class="mb-2">Provider System</MudText>
+        @if (Service.Provider != null)
+        {
+            <MudPaper Class="pa-3" Elevation="0" Outlined="true">
+                <MudStack Row="true" AlignItems="AlignItems.Center">
+                    <MudIcon Icon="@Icons.Material.Filled.Dns" Color="Color.Primary" />
+                    <div>
+                        <MudText Typo="Typo.body2"><strong>@Service.Provider.Name</strong></MudText>
+                        @if (Service.Provider.Addresses?.Any() == true)
+                        {
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">
+                                @string.Join(", ", Service.Provider.Addresses.Select(a => a.Address))
+                            </MudText>
+                        }
+                    </div>
+                </MudStack>
+            </MudPaper>
+        }
+
+        <MudDivider Class="my-4" />
+
+        <MudText Typo="Typo.subtitle2" Class="mb-2">Interfaces</MudText>
+        @if (Service.Interfaces?.Any() == true)
+        {
+            <MudSimpleTable Dense="true" Hover="true">
+                <thead>
+                    <tr>
+                        <th>Template</th>
+                        <th>Protocol</th>
+                        <th>Policy</th>
+                        <th>Properties</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var iface in Service.Interfaces)
+                    {
+                        <tr>
+                            <td><strong>@iface.TemplateName</strong></td>
+                            <td>@(iface.Protocol ?? "N/A")</td>
+                            <td>
+                                <MudChip T="string" Size="Size.Small" Color="@GetPolicyColor(iface.Policy)">
+                                    @(iface.Policy ?? "N/A")
+                                </MudChip>
+                            </td>
+                            <td>
+                                @if (iface.Properties?.Any() == true)
+                                {
+                                    @string.Join(", ", iface.Properties.Select(p => $"{p.Key}={p.Value}"))
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        }
+        else
+        {
+            <MudText Typo="Typo.body2" Color="Color.Secondary">No interfaces configured</MudText>
+        }
+
+        <MudDivider Class="my-4" />
+
+        <MudText Typo="Typo.subtitle2" Class="mb-2">Metadata</MudText>
+        @if (Service.Metadata?.Any() == true)
+        {
+            <MudSimpleTable Dense="true" Hover="true">
+                <thead>
+                    <tr>
+                        <th>Key</th>
+                        <th>Value</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var kvp in Service.Metadata)
+                    {
+                        <tr>
+                            <td>@kvp.Key</td>
+                            <td>@kvp.Value?.ToString()</td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        }
+        else
+        {
+            <MudText Typo="Typo.body2" Color="Color.Secondary">No metadata</MudText>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Close" Color="Color.Primary">Close</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] 
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] 
+    public ServiceInstanceResponseDto Service { get; set; } = default!;
+
+    private void Close() => MudDialog.Close();
+
+    private Color GetPolicyColor(string? policy) => policy?.ToUpper() switch
+    {
+        "UNRESTRICTED" or "NONE" => Color.Success,
+        "CERTIFICATE" or "CERT_AUTH" => Color.Warning,
+        "TOKEN" => Color.Info,
+        _ => Color.Default
+    };
+}

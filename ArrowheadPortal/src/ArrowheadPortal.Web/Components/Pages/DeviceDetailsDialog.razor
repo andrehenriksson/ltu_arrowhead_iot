@@ -1,0 +1,90 @@
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">
+            <MudIcon Icon="@Icons.Material.Filled.Devices" Class="mr-2" />
+            Device Details
+        </MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudGrid>
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Name</MudText>
+                <MudText Typo="Typo.body1"><strong>@Device.Name</strong></MudText>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Created At</MudText>
+                <MudText Typo="Typo.body1">@FormatDate(Device.CreatedAt)</MudText>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Updated At</MudText>
+                <MudText Typo="Typo.body1">@FormatDate(Device.UpdatedAt)</MudText>
+            </MudItem>
+        </MudGrid>
+
+        <MudDivider Class="my-4" />
+
+        <MudText Typo="Typo.subtitle2" Class="mb-2">Addresses</MudText>
+        @if (Device.Addresses?.Any() == true)
+        {
+            <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="2">
+                @foreach (var addr in Device.Addresses)
+                {
+                    <MudChip T="string" Color="Color.Secondary" Variant="Variant.Outlined">@addr.Address</MudChip>
+                }
+            </MudStack>
+        }
+        else
+        {
+            <MudText Typo="Typo.body2" Color="Color.Secondary">No addresses configured</MudText>
+        }
+
+        <MudDivider Class="my-4" />
+
+        <MudText Typo="Typo.subtitle2" Class="mb-2">Metadata</MudText>
+        @if (Device.Metadata?.Any() == true)
+        {
+            <MudSimpleTable Dense="true" Hover="true">
+                <thead>
+                    <tr>
+                        <th>Key</th>
+                        <th>Value</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var kvp in Device.Metadata)
+                    {
+                        <tr>
+                            <td>@kvp.Key</td>
+                            <td>@kvp.Value?.ToString()</td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        }
+        else
+        {
+            <MudText Typo="Typo.body2" Color="Color.Secondary">No metadata</MudText>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Close" Color="Color.Primary">Close</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] 
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] 
+    public DeviceResponseDto Device { get; set; } = default!;
+
+    private void Close() => MudDialog.Close();
+
+    private string FormatDate(string? dateStr)
+    {
+        if (string.IsNullOrEmpty(dateStr)) return "N/A";
+        if (DateTime.TryParse(dateStr, out var date))
+            return date.ToString("yyyy-MM-dd HH:mm:ss");
+        return dateStr;
+    }
+}

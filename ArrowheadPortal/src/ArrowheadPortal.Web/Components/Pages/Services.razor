@@ -1,0 +1,261 @@
+@page "/services"
+@rendermode InteractiveServer
+@using ArrowheadPortal.Core.Services
+@inject ArrowheadManagementService ManagementService
+@inject ISnackbar Snackbar
+@inject IDialogService DialogService
+
+<PageTitle>Services - Arrowhead Portal</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-4">
+    <MudIcon Icon="@Icons.Material.Filled.Cloud" Class="mr-2" />
+    Services
+</MudText>
+
+<MudPaper Elevation="2" Class="pa-4">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+        <MudTextField @bind-Value="_searchString" 
+                      Placeholder="Search services..." 
+                      Adornment="Adornment.Start"
+                      AdornmentIcon="@Icons.Material.Filled.Search" 
+                      IconSize="Size.Medium" 
+                      Immediate="true" 
+                      Clearable="true"
+                      Style="max-width: 300px;" />
+        <MudSpacer />
+        <MudButton Variant="Variant.Outlined" Color="Color.Default" StartIcon="@Icons.Material.Filled.Refresh"
+                   OnClick="RefreshAsync" Disabled="_loading">
+            Refresh
+        </MudButton>
+    </MudStack>
+
+    @if (_loading)
+    {
+        <MudProgressLinear Color="Color.Primary" Indeterminate="true" />
+    }
+
+    <MudTable Items="@FilteredServices" Hover="true" Dense="true" Striped="true" Bordered="true" RowsPerPage="10">
+        <HeaderContent>
+            <MudTh>Service Definition</MudTh>
+            <MudTh>Instance ID</MudTh>
+            <MudTh>Provider</MudTh>
+            <MudTh>Version</MudTh>
+            <MudTh>Interfaces</MudTh>
+            <MudTh>Expires</MudTh>
+            <MudTh Style="width: 120px;">Actions</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="Service Definition">
+                <MudStack Row="true" AlignItems="AlignItems.Center">
+                    <MudIcon Icon="@Icons.Material.Filled.Cloud" Size="Size.Small" Color="Color.Primary" />
+                    <MudText Typo="Typo.body2"><strong>@(context.ServiceDefinition?.Name ?? "N/A")</strong></MudText>
+                </MudStack>
+            </MudTd>
+            <MudTd DataLabel="Instance ID">
+                <MudTooltip Text="@context.InstanceId">
+                    <MudText Typo="Typo.caption" Style="max-width: 200px; overflow: hidden; text-overflow: ellipsis;">
+                        @TruncateId(context.InstanceId)
+                    </MudText>
+                </MudTooltip>
+            </MudTd>
+            <MudTd DataLabel="Provider">
+                @if (context.Provider != null)
+                {
+                    <MudChip T="string" Size="Size.Small" Color="Color.Secondary" Icon="@Icons.Material.Filled.Dns">
+                        @context.Provider.Name
+                    </MudChip>
+                }
+            </MudTd>
+            <MudTd DataLabel="Version">
+                <MudChip T="string" Size="Size.Small" Color="Color.Info">@(context.Version ?? "N/A")</MudChip>
+            </MudTd>
+            <MudTd DataLabel="Interfaces">
+                @if (context.Interfaces?.Any() == true)
+                {
+                    <MudStack Row="true" Spacing="1">
+                        @foreach (var iface in context.Interfaces.Take(2))
+                        {
+                            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Tertiary">
+                                @iface.TemplateName
+                            </MudChip>
+                        }
+                        @if (context.Interfaces.Count > 2)
+                        {
+                            <MudChip T="string" Size="Size.Small">+@(context.Interfaces.Count - 2)</MudChip>
+                        }
+                    </MudStack>
+                }
+            </MudTd>
+            <MudTd DataLabel="Expires">
+                @if (!string.IsNullOrEmpty(context.ExpiresAt))
+                {
+                    <MudChip T="string" Size="Size.Small" Color="@GetExpiryColor(context.ExpiresAt)">
+                        @FormatDate(context.ExpiresAt)
+                    </MudChip>
+                }
+                else
+                {
+                    <MudText Typo="Typo.caption">Never</MudText>
+                }
+            </MudTd>
+            <MudTd DataLabel="Actions">
+                <MudStack Row="true" Spacing="1">
+                    <MudTooltip Text="View Details">
+                        <MudIconButton Icon="@Icons.Material.Filled.Visibility" Size="Size.Small" 
+                                       Color="Color.Info" OnClick="@(() => ViewDetails(context))" />
+                    </MudTooltip>
+                    @if (IsCoreService(context))
+                    {
+                        <MudTooltip Text="Core service - cannot be deleted">
+                            <MudIconButton Icon="@Icons.Material.Filled.Lock" Size="Size.Small" 
+                                           Color="Color.Default" Disabled="true" />
+                        </MudTooltip>
+                    }
+                    else
+                    {
+                        <MudTooltip Text="Delete">
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" 
+                                           Color="Color.Error" OnClick="@(() => DeleteService(context))" />
+                        </MudTooltip>
+                    }
+                </MudStack>
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Typo="Typo.body1" Align="Align.Center" Class="pa-4">
+                No services found. Services are registered by provider systems.
+            </MudText>
+        </NoRecordsContent>
+        <PagerContent>
+            <MudTablePager PageSizeOptions="new int[] { 5, 10, 25, 50 }" />
+        </PagerContent>
+    </MudTable>
+    
+    <MudText Typo="Typo.caption" Class="mt-2">
+        Showing @FilteredServices.Count() of @_services.Count services
+    </MudText>
+</MudPaper>
+
+@code {
+    private List<ServiceInstanceResponseDto> _services = new();
+    private bool _loading = true;
+    private string _searchString = string.Empty;
+
+    // Core Arrowhead systems whose services should not be deleted
+    private static readonly HashSet<string> CoreSystems = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "ServiceRegistry",
+        "ConsumerAuthorization",
+        "DynamicServiceOrchestration",
+        "SimpleServiceOrchestration"
+    };
+
+    private bool IsCoreService(ServiceInstanceResponseDto service) => 
+        service.Provider != null && !string.IsNullOrEmpty(service.Provider.Name) && CoreSystems.Contains(service.Provider.Name);
+
+    private IEnumerable<ServiceInstanceResponseDto> FilteredServices
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(_searchString))
+                return _services;
+
+            return _services.Where(s =>
+                (s.ServiceDefinition?.Name?.Contains(_searchString, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                (s.Provider?.Name?.Contains(_searchString, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                s.InstanceId.Contains(_searchString, StringComparison.OrdinalIgnoreCase));
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await RefreshAsync();
+    }
+
+    private async Task RefreshAsync()
+    {
+        _loading = true;
+        StateHasChanged();
+        
+        try
+        {
+            var response = await ManagementService.QueryServicesAsync();
+            _services = response.ServiceInstances;
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error loading services: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _loading = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task ViewDetails(ServiceInstanceResponseDto service)
+    {
+        var parameters = new DialogParameters<ServiceDetailsDialog>
+        {
+            { x => x.Service, service }
+        };
+        var options = new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true };
+        await DialogService.ShowAsync<ServiceDetailsDialog>($"Service: {service.ServiceDefinition?.Name}", parameters, options);
+    }
+
+    private async Task DeleteService(ServiceInstanceResponseDto service)
+    {
+        var result = await DialogService.ShowMessageBox(
+            "Confirm Delete",
+            $"Are you sure you want to delete service instance '{service.InstanceId}'?",
+            yesText: "Delete", cancelText: "Cancel");
+
+        if (result == true)
+        {
+            try
+            {
+                var success = await ManagementService.DeleteServicesAsync(new List<string> { service.InstanceId });
+                if (success)
+                {
+                    Snackbar.Add("Service deleted successfully", Severity.Success);
+                    await RefreshAsync();
+                }
+                else
+                {
+                    Snackbar.Add("Failed to delete service", Severity.Error);
+                }
+            }
+            catch (Exception ex)
+            {
+                Snackbar.Add($"Error deleting service: {ex.Message}", Severity.Error);
+            }
+        }
+    }
+
+    private string TruncateId(string id)
+    {
+        if (id.Length <= 30) return id;
+        return id.Substring(0, 30) + "...";
+    }
+
+    private string FormatDate(string? dateStr)
+    {
+        if (string.IsNullOrEmpty(dateStr)) return "N/A";
+        if (DateTime.TryParse(dateStr, out var date))
+            return date.ToString("yyyy-MM-dd HH:mm");
+        return dateStr;
+    }
+
+    private Color GetExpiryColor(string? dateStr)
+    {
+        if (string.IsNullOrEmpty(dateStr)) return Color.Default;
+        if (DateTime.TryParse(dateStr, out var date))
+        {
+            var diff = date - DateTime.UtcNow;
+            if (diff.TotalHours < 1) return Color.Error;
+            if (diff.TotalDays < 1) return Color.Warning;
+            return Color.Success;
+        }
+        return Color.Default;
+    }
+}

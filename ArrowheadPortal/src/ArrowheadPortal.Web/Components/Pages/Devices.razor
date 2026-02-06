@@ -1,0 +1,225 @@
+@page "/devices"
+@rendermode InteractiveServer
+@using Arrowhead.Client.Dto.Device
+@inject ArrowheadManagementService ManagementService
+@inject ISnackbar Snackbar
+@inject IDialogService DialogService
+
+<PageTitle>Devices - Arrowhead Portal</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-4">
+    <MudIcon Icon="@Icons.Material.Filled.Devices" Class="mr-2" />
+    Devices
+</MudText>
+
+<MudPaper Elevation="2" Class="pa-4">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+        <MudTextField @bind-Value="_searchString" 
+                      Placeholder="Search devices..." 
+                      Adornment="Adornment.Start"
+                      AdornmentIcon="@Icons.Material.Filled.Search" 
+                      IconSize="Size.Medium" 
+                      Immediate="true" 
+                      Clearable="true"
+                      Style="max-width: 300px;" />
+        <MudSpacer />
+        <MudButton Variant="Variant.Outlined" Color="Color.Default" StartIcon="@Icons.Material.Filled.Refresh"
+                   OnClick="RefreshAsync" Disabled="_loading">
+            Refresh
+        </MudButton>
+    </MudStack>
+
+    @if (_loading)
+    {
+        <MudProgressLinear Color="Color.Primary" Indeterminate="true" />
+    }
+
+    <MudTable Items="@FilteredDevices" Hover="true" Dense="true" Striped="true" Bordered="true" RowsPerPage="10">
+        <HeaderContent>
+            <MudTh>Name</MudTh>
+            <MudTh>Addresses</MudTh>
+            <MudTh>Metadata</MudTh>
+            <MudTh>Created</MudTh>
+            <MudTh Style="width: 120px;">Actions</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="Name">
+                <MudStack Row="true" AlignItems="AlignItems.Center">
+                    <MudIcon Icon="@Icons.Material.Filled.Devices" Size="Size.Small" Color="Color.Secondary" />
+                    <MudText Typo="Typo.body2"><strong>@context.Name</strong></MudText>
+                </MudStack>
+            </MudTd>
+            <MudTd DataLabel="Addresses">
+                @if (context.Addresses?.Any() == true)
+                {
+                    <MudStack Row="true" Spacing="1">
+                        @foreach (var addr in context.Addresses.Take(3))
+                        {
+                            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">@addr.Address</MudChip>
+                        }
+                        @if (context.Addresses.Count > 3)
+                        {
+                            <MudChip T="string" Size="Size.Small">+@(context.Addresses.Count - 3)</MudChip>
+                        }
+                    </MudStack>
+                }
+                else
+                {
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">No addresses</MudText>
+                }
+            </MudTd>
+            <MudTd DataLabel="Metadata">
+                @if (context.Metadata?.Any() == true)
+                {
+                    <MudChip T="string" Size="Size.Small" Color="Color.Info">
+                        @context.Metadata.Count entries
+                    </MudChip>
+                }
+                else
+                {
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">None</MudText>
+                }
+            </MudTd>
+            <MudTd DataLabel="Created">
+                <MudText Typo="Typo.caption">@FormatDate(context.CreatedAt)</MudText>
+            </MudTd>
+            <MudTd DataLabel="Actions">
+                <MudStack Row="true" Spacing="1">
+                    <MudTooltip Text="View Details">
+                        <MudIconButton Icon="@Icons.Material.Filled.Visibility" Size="Size.Small" 
+                                       Color="Color.Info" OnClick="@(() => ViewDetails(context))" />
+                    </MudTooltip>
+                    @if (IsCoreDevice(context.Name))
+                    {
+                        <MudTooltip Text="Core device - cannot be deleted">
+                            <MudIconButton Icon="@Icons.Material.Filled.Lock" Size="Size.Small" 
+                                           Color="Color.Default" Disabled="true" />
+                        </MudTooltip>
+                    }
+                    else
+                    {
+                        <MudTooltip Text="Delete">
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" 
+                                           Color="Color.Error" OnClick="@(() => DeleteDevice(context))" />
+                        </MudTooltip>
+                    }
+                </MudStack>
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Typo="Typo.body1" Align="Align.Center" Class="pa-4">
+                No devices found.
+            </MudText>
+        </NoRecordsContent>
+        <PagerContent>
+            <MudTablePager PageSizeOptions="new int[] { 5, 10, 25, 50 }" />
+        </PagerContent>
+    </MudTable>
+    
+    <MudText Typo="Typo.caption" Class="mt-2">
+        Showing @FilteredDevices.Count() of @_devices.Count devices
+    </MudText>
+</MudPaper>
+
+@code {
+    private List<DeviceResponseDto> _devices = new();
+    private bool _loading = true;
+    private string _searchString = string.Empty;
+
+    // Core Arrowhead devices that should not be deleted
+    private static readonly HashSet<string> CoreDevices = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "serviceregistry",
+        "consumerauthorization",
+        "serviceorchestration-dynamic",
+        "serviceorchestration-simple"
+    };
+
+    private bool IsCoreDevice(string? name) => !string.IsNullOrEmpty(name) && CoreDevices.Contains(name);
+
+    private IEnumerable<DeviceResponseDto> FilteredDevices
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(_searchString))
+                return _devices;
+
+            return _devices.Where(d =>
+                d.Name.Contains(_searchString, StringComparison.OrdinalIgnoreCase) ||
+                (d.Addresses?.Any(a => a.Address?.Contains(_searchString, StringComparison.OrdinalIgnoreCase) ?? false) ?? false));
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await RefreshAsync();
+    }
+
+    private async Task RefreshAsync()
+    {
+        _loading = true;
+        StateHasChanged();
+        
+        try
+        {
+            var response = await ManagementService.QueryDevicesAsync();
+            _devices = response.Devices;
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error loading devices: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _loading = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task ViewDetails(DeviceResponseDto device)
+    {
+        var parameters = new DialogParameters<DeviceDetailsDialog>
+        {
+            { x => x.Device, device }
+        };
+        var options = new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true };
+        await DialogService.ShowAsync<DeviceDetailsDialog>($"Device: {device.Name}", parameters, options);
+    }
+
+    private async Task DeleteDevice(DeviceResponseDto device)
+    {
+        var result = await DialogService.ShowMessageBox(
+            "Confirm Delete",
+            $"Are you sure you want to delete device '{device.Name}'? Note: Devices with associated systems cannot be deleted.",
+            yesText: "Delete", cancelText: "Cancel");
+
+        if (result == true)
+        {
+            try
+            {
+                var success = await ManagementService.DeleteDevicesAsync(new List<string> { device.Name });
+                if (success)
+                {
+                    Snackbar.Add($"Device '{device.Name}' deleted successfully", Severity.Success);
+                    await RefreshAsync();
+                }
+                else
+                {
+                    Snackbar.Add("Failed to delete device (it may have associated systems)", Severity.Error);
+                }
+            }
+            catch (Exception ex)
+            {
+                Snackbar.Add($"Error deleting device: {ex.Message}", Severity.Error);
+            }
+        }
+    }
+
+    private string FormatDate(string? dateStr)
+    {
+        if (string.IsNullOrEmpty(dateStr)) return "N/A";
+        if (DateTime.TryParse(dateStr, out var date))
+            return date.ToString("yyyy-MM-dd HH:mm");
+        return dateStr;
+    }
+}

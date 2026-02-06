@@ -1,0 +1,247 @@
+@page "/orchestration"
+@rendermode InteractiveServer
+@inject ArrowheadManagementService ManagementService
+@inject ISnackbar Snackbar
+
+<PageTitle>Orchestration - Arrowhead Portal</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-4">
+    <MudIcon Icon="@Icons.Material.Filled.Hub" Class="mr-2" />
+    Dynamic Orchestration
+</MudText>
+
+<MudPaper Elevation="2" Class="pa-4">
+    <MudGrid>
+        <MudItem xs="12" md="6">
+            <MudPaper Class="pa-4" Outlined="true">
+                <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-3">
+                    <MudIcon Icon="@Icons.Material.Filled.Hub" Color="Color.Warning" />
+                    <MudText Typo="Typo.h6">Dynamic Orchestration Service</MudText>
+                </MudStack>
+                <MudDivider Class="mb-3" />
+                <MudList T="string" Dense="true">
+                    <MudListItem T="string" Icon="@Icons.Material.Filled.Link">
+                        <MudText Typo="Typo.body2"><strong>Address:</strong> @_settings.OrchestratorAddress</MudText>
+                    </MudListItem>
+                    <MudListItem T="string" Icon="@Icons.Material.Filled.SettingsEthernet">
+                        <MudText Typo="Typo.body2"><strong>Port:</strong> @_settings.OrchestratorPort</MudText>
+                    </MudListItem>
+                    <MudListItem T="string" Icon="@Icons.Material.Filled.Https">
+                        <MudText Typo="Typo.body2"><strong>SSL Enabled:</strong> @(_settings.SslEnabled ? "Yes" : "No")</MudText>
+                    </MudListItem>
+                    <MudListItem T="string" Icon="@Icons.Material.Filled.Category">
+                        <MudText Typo="Typo.body2"><strong>Orchestration Type:</strong> @_settings.OrchestrationType</MudText>
+                    </MudListItem>
+                </MudList>
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" md="6">
+            <MudPaper Class="pa-4" Outlined="true">
+                <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-3">
+                    <MudIcon Icon="@Icons.Material.Filled.HealthAndSafety" Color="@(_isHealthy ? Color.Success : Color.Error)" />
+                    <MudText Typo="Typo.h6">Connection Status</MudText>
+                </MudStack>
+                <MudDivider Class="mb-3" />
+                
+                @if (_loading)
+                {
+                    <MudProgressCircular Size="Size.Small" Indeterminate="true" />
+                }
+                else
+                {
+                    <MudAlert Severity="@(_isHealthy ? Severity.Success : Severity.Error)">
+                        @(_isHealthy ? "Dynamic Orchestration service is reachable" : "Dynamic Orchestration service is not reachable")
+                    </MudAlert>
+                }
+                
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" Class="mt-3" OnClick="CheckHealthAsync"
+                           StartIcon="@Icons.Material.Filled.Refresh" Disabled="_loading">
+                    Test Connection
+                </MudButton>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+</MudPaper>
+
+<MudPaper Class="pa-4 mt-4" Elevation="1">
+    <MudText Typo="Typo.subtitle1" Class="mb-2">
+        <MudIcon Icon="@Icons.Material.Filled.Info" Class="mr-2" Size="Size.Small" />
+        About Dynamic Orchestration
+    </MudText>
+    <MudText Typo="Typo.body2" Color="Color.Secondary">
+        The Dynamic Orchestration core system in Arrowhead 5.2 provides service discovery and matchmaking capabilities.
+        It supports both pull-based orchestration (consumer requests a service) and push-based orchestration
+        (consumer subscribes to service availability notifications). The orchestrator considers authorization policies,
+        QoS requirements, and other metadata when matching consumers with service providers.
+    </MudText>
+</MudPaper>
+
+<MudPaper Class="pa-4 mt-4" Elevation="2">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-3">
+        <MudIcon Icon="@Icons.Material.Filled.Cloud" Color="Color.Primary" />
+        <MudText Typo="Typo.h6">Available Services for Orchestration</MudText>
+        <MudSpacer />
+        <MudButton Variant="Variant.Outlined" Color="Color.Default" StartIcon="@Icons.Material.Filled.Refresh"
+                   OnClick="LoadServicesAsync" Disabled="_loadingServices" Size="Size.Small">
+            Refresh
+        </MudButton>
+    </MudStack>
+    <MudDivider Class="mb-3" />
+    
+    <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-3">
+        These are the services currently registered in the Service Registry that can be discovered and orchestrated.
+    </MudText>
+
+    @if (_loadingServices)
+    {
+        <MudProgressLinear Color="Color.Primary" Indeterminate="true" />
+    }
+    else if (_services == null || !_services.Any())
+    {
+        <MudAlert Severity="Severity.Info">No services are currently registered.</MudAlert>
+    }
+    else
+    {
+        <MudTable Items="@_services" Hover="true" Dense="true" Striped="true" RowsPerPage="5">
+            <HeaderContent>
+                <MudTh>Service Definition</MudTh>
+                <MudTh>Provider</MudTh>
+                <MudTh>Version</MudTh>
+                <MudTh>Interfaces</MudTh>
+                <MudTh>Status</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Service Definition">
+                    <MudStack Row="true" AlignItems="AlignItems.Center">
+                        <MudIcon Icon="@Icons.Material.Filled.Cloud" Size="Size.Small" Color="Color.Primary" />
+                        <MudText Typo="Typo.body2"><strong>@(context.ServiceDefinition?.Name ?? "N/A")</strong></MudText>
+                    </MudStack>
+                </MudTd>
+                <MudTd DataLabel="Provider">
+                    @if (context.Provider != null)
+                    {
+                        <MudChip T="string" Size="Size.Small" Color="Color.Secondary" Icon="@Icons.Material.Filled.Dns">
+                            @context.Provider.Name
+                        </MudChip>
+                    }
+                </MudTd>
+                <MudTd DataLabel="Version">
+                    <MudChip T="string" Size="Size.Small" Color="Color.Info">@(context.Version ?? "N/A")</MudChip>
+                </MudTd>
+                <MudTd DataLabel="Interfaces">
+                    @if (context.Interfaces?.Any() == true)
+                    {
+                        <MudStack Row="true" Spacing="1">
+                            @foreach (var iface in context.Interfaces.Take(2))
+                            {
+                                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Tertiary">
+                                    @iface.TemplateName
+                                </MudChip>
+                            }
+                            @if (context.Interfaces.Count > 2)
+                            {
+                                <MudChip T="string" Size="Size.Small">+@(context.Interfaces.Count - 2)</MudChip>
+                            }
+                        </MudStack>
+                    }
+                </MudTd>
+                <MudTd DataLabel="Status">
+                    <MudChip T="string" Size="Size.Small" Color="@GetExpiryColor(context.ExpiresAt)">
+                        @GetStatusText(context.ExpiresAt)
+                    </MudChip>
+                </MudTd>
+            </RowTemplate>
+            <PagerContent>
+                <MudTablePager PageSizeOptions="new int[] { 5, 10, 25 }" />
+            </PagerContent>
+        </MudTable>
+        
+        <MudText Typo="Typo.caption" Class="mt-2">
+            Total: @_services.Count services available for orchestration
+        </MudText>
+    }
+</MudPaper>
+
+@code {
+    private ArrowheadSettings _settings = new();
+    private bool _loading = true;
+    private bool _loadingServices = true;
+    private bool _isHealthy;
+    private List<ServiceInstanceResponseDto> _services = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _settings = ManagementService.GetSettings();
+        await Task.WhenAll(CheckHealthAsync(), LoadServicesAsync());
+    }
+
+    private async Task CheckHealthAsync()
+    {
+        _loading = true;
+        StateHasChanged();
+        
+        try
+        {
+            _isHealthy = await ManagementService.CheckOrchestrationHealthAsync();
+        }
+        catch
+        {
+            _isHealthy = false;
+        }
+        finally
+        {
+            _loading = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task LoadServicesAsync()
+    {
+        _loadingServices = true;
+        StateHasChanged();
+        
+        try
+        {
+            var response = await ManagementService.QueryServicesAsync();
+            _services = response.ServiceInstances;
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error loading services: {ex.Message}", Severity.Error);
+            _services = new();
+        }
+        finally
+        {
+            _loadingServices = false;
+            StateHasChanged();
+        }
+    }
+
+    private Color GetExpiryColor(string? dateStr)
+    {
+        if (string.IsNullOrEmpty(dateStr)) return Color.Success;
+        if (DateTime.TryParse(dateStr, out var date))
+        {
+            var diff = date - DateTime.UtcNow;
+            if (diff.TotalHours < 1) return Color.Error;
+            if (diff.TotalDays < 1) return Color.Warning;
+            return Color.Success;
+        }
+        return Color.Success;
+    }
+
+    private string GetStatusText(string? dateStr)
+    {
+        if (string.IsNullOrEmpty(dateStr)) return "Active";
+        if (DateTime.TryParse(dateStr, out var date))
+        {
+            var diff = date - DateTime.UtcNow;
+            if (diff.TotalSeconds < 0) return "Expired";
+            if (diff.TotalHours < 1) return "Expiring Soon";
+            if (diff.TotalDays < 1) return "Expires Today";
+            return "Active";
+        }
+        return "Active";
+    }
+}

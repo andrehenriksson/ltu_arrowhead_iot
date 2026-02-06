@@ -1,0 +1,220 @@
+﻿@page "/"
+@rendermode InteractiveServer
+@inject DashboardService DashboardService
+@inject ISnackbar Snackbar
+
+<PageTitle>Dashboard - Arrowhead Portal</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-4">
+    <MudIcon Icon="@Icons.Material.Filled.Dashboard" Class="mr-2" />
+    Dashboard
+</MudText>
+
+@if (_loading)
+{
+    <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="mb-4" />
+}
+
+<!-- Core System Health Cards -->
+<MudText Typo="Typo.h6" Class="mb-3">Core System Health</MudText>
+<MudGrid>
+    <MudItem xs="12" sm="6" md="4">
+        <MudCard Elevation="2">
+            <MudCardContent>
+                <div class="d-flex align-center justify-space-between">
+                    <div>
+                        <MudText Typo="Typo.subtitle2" Color="Color.Secondary">Service Registry</MudText>
+                        <MudText Typo="Typo.caption" Color="Color.Default">@_stats.ServiceRegistry.Url</MudText>
+                    </div>
+                    <MudAvatar Color="@(_stats.ServiceRegistry.IsHealthy ? Color.Success : Color.Error)" Size="Size.Large">
+                        <MudIcon Icon="@(_stats.ServiceRegistry.IsHealthy ? Icons.Material.Filled.CheckCircle : Icons.Material.Filled.Error)" />
+                    </MudAvatar>
+                </div>
+            </MudCardContent>
+            <MudCardActions>
+                <MudChip T="string" Color="@(_stats.ServiceRegistry.IsHealthy ? Color.Success : Color.Error)" Size="Size.Small">
+                    @(_stats.ServiceRegistry.IsHealthy ? "Healthy" : "Offline")
+                </MudChip>
+                <MudSpacer />
+                <MudText Typo="Typo.caption">Port 8443</MudText>
+            </MudCardActions>
+        </MudCard>
+    </MudItem>
+    
+    <MudItem xs="12" sm="6" md="4">
+        <MudCard Elevation="2">
+            <MudCardContent>
+                <div class="d-flex align-center justify-space-between">
+                    <div>
+                        <MudText Typo="Typo.subtitle2" Color="Color.Secondary">Consumer Authorization</MudText>
+                        <MudText Typo="Typo.caption" Color="Color.Default">@_stats.ConsumerAuthorization.Url</MudText>
+                    </div>
+                    <MudAvatar Color="@(_stats.ConsumerAuthorization.IsHealthy ? Color.Success : Color.Error)" Size="Size.Large">
+                        <MudIcon Icon="@(_stats.ConsumerAuthorization.IsHealthy ? Icons.Material.Filled.CheckCircle : Icons.Material.Filled.Error)" />
+                    </MudAvatar>
+                </div>
+            </MudCardContent>
+            <MudCardActions>
+                <MudChip T="string" Color="@(_stats.ConsumerAuthorization.IsHealthy ? Color.Success : Color.Error)" Size="Size.Small">
+                    @(_stats.ConsumerAuthorization.IsHealthy ? "Healthy" : "Offline")
+                </MudChip>
+                <MudSpacer />
+                <MudText Typo="Typo.caption">Port 8445</MudText>
+            </MudCardActions>
+        </MudCard>
+    </MudItem>
+    
+    <MudItem xs="12" sm="6" md="4">
+        <MudCard Elevation="2">
+            <MudCardContent>
+                <div class="d-flex align-center justify-space-between">
+                    <div>
+                        <MudText Typo="Typo.subtitle2" Color="Color.Secondary">Dynamic Orchestration</MudText>
+                        <MudText Typo="Typo.caption" Color="Color.Default">@_stats.DynamicOrchestration.Url</MudText>
+                    </div>
+                    <MudAvatar Color="@(_stats.DynamicOrchestration.IsHealthy ? Color.Success : Color.Error)" Size="Size.Large">
+                        <MudIcon Icon="@(_stats.DynamicOrchestration.IsHealthy ? Icons.Material.Filled.CheckCircle : Icons.Material.Filled.Error)" />
+                    </MudAvatar>
+                </div>
+            </MudCardContent>
+            <MudCardActions>
+                <MudChip T="string" Color="@(_stats.DynamicOrchestration.IsHealthy ? Color.Success : Color.Error)" Size="Size.Small">
+                    @(_stats.DynamicOrchestration.IsHealthy ? "Healthy" : "Offline")
+                </MudChip>
+                <MudSpacer />
+                <MudText Typo="Typo.caption">Port 8446</MudText>
+            </MudCardActions>
+        </MudCard>
+    </MudItem>
+</MudGrid>
+
+<!-- Statistics Cards -->
+<MudText Typo="Typo.h6" Class="mb-3 mt-6">Local Cloud Statistics</MudText>
+<MudGrid>
+    <MudItem xs="6" sm="4" md="2">
+        <MudPaper Class="pa-4 mud-height-full" Elevation="2">
+            <div class="d-flex flex-column align-center">
+                <MudIcon Icon="@Icons.Material.Filled.Dns" Color="Color.Primary" Size="Size.Large" Class="mb-2" />
+                <MudText Typo="Typo.h4" Color="Color.Primary">@_stats.TotalSystems</MudText>
+                <MudText Typo="Typo.body2">Systems</MudText>
+            </div>
+        </MudPaper>
+    </MudItem>
+    
+    <MudItem xs="6" sm="4" md="2">
+        <MudPaper Class="pa-4 mud-height-full" Elevation="2">
+            <div class="d-flex flex-column align-center">
+                <MudIcon Icon="@Icons.Material.Filled.Devices" Color="Color.Secondary" Size="Size.Large" Class="mb-2" />
+                <MudText Typo="Typo.h4" Color="Color.Secondary">@_stats.TotalDevices</MudText>
+                <MudText Typo="Typo.body2">Devices</MudText>
+            </div>
+        </MudPaper>
+    </MudItem>
+    
+    <MudItem xs="6" sm="4" md="2">
+        <MudPaper Class="pa-4 mud-height-full" Elevation="2">
+            <div class="d-flex flex-column align-center">
+                <MudIcon Icon="@Icons.Material.Filled.Cloud" Color="Color.Info" Size="Size.Large" Class="mb-2" />
+                <MudText Typo="Typo.h4" Color="Color.Info">@_stats.TotalServices</MudText>
+                <MudText Typo="Typo.body2">Services</MudText>
+            </div>
+        </MudPaper>
+    </MudItem>
+    
+    <MudItem xs="6" sm="4" md="2">
+        <MudPaper Class="pa-4 mud-height-full" Elevation="2">
+            <div class="d-flex flex-column align-center">
+                <MudIcon Icon="@Icons.Material.Filled.Policy" Color="Color.Warning" Size="Size.Large" Class="mb-2" />
+                <MudText Typo="Typo.h4" Color="Color.Warning">@_stats.TotalPolicies</MudText>
+                <MudText Typo="Typo.body2">Policies</MudText>
+            </div>
+        </MudPaper>
+    </MudItem>
+    
+    <MudItem xs="6" sm="4" md="2">
+        <MudPaper Class="pa-4 mud-height-full" Elevation="2">
+            <div class="d-flex flex-column align-center">
+                <MudIcon Icon="@Icons.Material.Filled.Hub" Color="Color.Tertiary" Size="Size.Large" Class="mb-2" />
+                <MudText Typo="Typo.h4" Color="Color.Tertiary">@_stats.TotalSubscriptions</MudText>
+                <MudText Typo="Typo.body2">Subscriptions</MudText>
+            </div>
+        </MudPaper>
+    </MudItem>
+    
+    <MudItem xs="6" sm="4" md="2">
+        <MudPaper Class="pa-4 mud-height-full d-flex flex-column justify-center" Elevation="2">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" OnClick="RefreshAsync"
+                       StartIcon="@Icons.Material.Filled.Refresh" Disabled="_loading">
+                Refresh
+            </MudButton>
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+<!-- Quick Actions -->
+<MudText Typo="Typo.h6" Class="mb-3 mt-6">Quick Actions</MudText>
+<MudGrid>
+    <MudItem xs="6" sm="4" md="3">
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" FullWidth="true" 
+                   StartIcon="@Icons.Material.Filled.Dns" Href="/systems" Class="py-4">
+            Manage Systems
+        </MudButton>
+    </MudItem>
+    <MudItem xs="6" sm="4" md="3">
+        <MudButton Variant="Variant.Outlined" Color="Color.Secondary" FullWidth="true" 
+                   StartIcon="@Icons.Material.Filled.Cloud" Href="/services" Class="py-4">
+            View Services
+        </MudButton>
+    </MudItem>
+    <MudItem xs="6" sm="4" md="3">
+        <MudButton Variant="Variant.Outlined" Color="Color.Info" FullWidth="true" 
+                   StartIcon="@Icons.Material.Filled.Devices" Href="/devices" Class="py-4">
+            Manage Devices
+        </MudButton>
+    </MudItem>
+    <MudItem xs="6" sm="4" md="3">
+        <MudButton Variant="Variant.Outlined" Color="Color.Warning" FullWidth="true" 
+                   StartIcon="@Icons.Material.Filled.Policy" Href="/authorization" Class="py-4">
+            Authorization
+        </MudButton>
+    </MudItem>
+</MudGrid>
+
+<!-- Info Panel -->
+<MudPaper Class="pa-4 mt-6" Elevation="1">
+    <MudText Typo="Typo.subtitle1" Class="mb-2">
+        <MudIcon Icon="@Icons.Material.Filled.Info" Class="mr-2" Size="Size.Small" />
+        Arrowhead Framework 5.2
+    </MudText>
+    <MudText Typo="Typo.body2" Color="Color.Secondary">
+        This management portal provides a comprehensive interface for managing your Arrowhead Local Cloud.
+        Navigate using the sidebar to manage systems, services, devices, authorization policies, and orchestration subscriptions.
+    </MudText>
+</MudPaper>
+
+@code {
+    private bool _loading = true;
+    private DashboardStats _stats = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await RefreshAsync();
+    }
+
+    private async Task RefreshAsync()
+    {
+        _loading = true;
+        try
+        {
+            _stats = await DashboardService.GetDashboardStatsAsync();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error loading dashboard: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

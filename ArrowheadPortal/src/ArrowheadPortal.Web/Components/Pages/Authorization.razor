@@ -1,0 +1,418 @@
+@page "/authorization"
+@rendermode InteractiveServer
+@inject ArrowheadManagementService ManagementService
+@inject ISnackbar Snackbar
+
+<PageTitle>Authorization - Arrowhead Portal</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-4">
+    <MudIcon Icon="@Icons.Material.Filled.Policy" Class="mr-2" />
+    Authorization Policies
+</MudText>
+
+<MudPaper Elevation="2" Class="pa-4">
+    <MudGrid>
+        <MudItem xs="12" md="6">
+            <MudPaper Class="pa-4" Outlined="true">
+                <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-3">
+                    <MudIcon Icon="@Icons.Material.Filled.Security" Color="Color.Success" />
+                    <MudText Typo="Typo.h6">Consumer Authorization Service</MudText>
+                </MudStack>
+                <MudDivider Class="mb-3" />
+                <MudList T="string" Dense="true">
+                    <MudListItem T="string" Icon="@Icons.Material.Filled.Link">
+                        <MudText Typo="Typo.body2"><strong>Address:</strong> @_settings.AuthorizationAddress</MudText>
+                    </MudListItem>
+                    <MudListItem T="string" Icon="@Icons.Material.Filled.SettingsEthernet">
+                        <MudText Typo="Typo.body2"><strong>Port:</strong> @_settings.AuthorizationPort</MudText>
+                    </MudListItem>
+                    <MudListItem T="string" Icon="@Icons.Material.Filled.Https">
+                        <MudText Typo="Typo.body2"><strong>SSL Enabled:</strong> @(_settings.SslEnabled ? "Yes" : "No")</MudText>
+                    </MudListItem>
+                    <MudListItem T="string" Icon="@Icons.Material.Filled.VpnKey">
+                        <MudText Typo="Typo.body2"><strong>Auth Policy:</strong> @_settings.AuthenticationPolicy</MudText>
+                    </MudListItem>
+                </MudList>
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" md="6">
+            <MudPaper Class="pa-4" Outlined="true">
+                <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-3">
+                    <MudIcon Icon="@Icons.Material.Filled.HealthAndSafety" Color="@(_isHealthy ? Color.Success : Color.Error)" />
+                    <MudText Typo="Typo.h6">Connection Status</MudText>
+                </MudStack>
+                <MudDivider Class="mb-3" />
+                
+                @if (_loading)
+                {
+                    <MudProgressCircular Size="Size.Small" Indeterminate="true" />
+                }
+                else
+                {
+                    <MudAlert Severity="@(_isHealthy ? Severity.Success : Severity.Error)">
+                        @(_isHealthy ? "Consumer Authorization service is reachable" : "Consumer Authorization service is not reachable")
+                    </MudAlert>
+                }
+                
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" Class="mt-3" OnClick="CheckHealthAsync"
+                           StartIcon="@Icons.Material.Filled.Refresh" Disabled="_loading">
+                    Test Connection
+                </MudButton>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+</MudPaper>
+
+<MudPaper Class="pa-4 mt-4" Elevation="1">
+    <MudText Typo="Typo.subtitle1" Class="mb-2">
+        <MudIcon Icon="@Icons.Material.Filled.Info" Class="mr-2" Size="Size.Small" />
+        About Consumer Authorization
+    </MudText>
+    <MudText Typo="Typo.body2" Color="Color.Secondary">
+        The Consumer Authorization core system in Arrowhead 5.2 manages access policies that control which consumer systems
+        are allowed to consume which services from provider systems. Policies can be configured to allow all consumers,
+        specific consumers (whitelist), or block specific consumers (blacklist). It also manages authorization tokens for
+        secure and time-limited access.
+    </MudText>
+</MudPaper>
+
+@* Authorization Policies Table *@
+<MudPaper Class="pa-4 mt-4" Elevation="2">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-3">
+        <MudIcon Icon="@Icons.Material.Filled.Policy" Color="Color.Primary" />
+        <MudText Typo="Typo.h6">Authorization Policies (Management Level)</MudText>
+        <MudSpacer />
+        <MudButton Variant="Variant.Outlined" Color="Color.Default" StartIcon="@Icons.Material.Filled.Refresh"
+                   OnClick="LoadPoliciesAsync" Disabled="_loadingPolicies" Size="Size.Small">
+            Refresh
+        </MudButton>
+    </MudStack>
+    <MudDivider Class="mb-3" />
+    
+    <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-3">
+        These policies define which consumers are allowed to access specific services, operations, or event types at the management level.
+    </MudText>
+
+    @if (_loadingPolicies)
+    {
+        <MudProgressLinear Color="Color.Primary" Indeterminate="true" />
+    }
+    else if (_policies == null || !_policies.Any())
+    {
+        <MudAlert Severity="Severity.Info">
+            No management-level authorization policies are currently defined. Policies are created when providers grant access to consumers.
+        </MudAlert>
+    }
+    else
+    {
+        <MudTable Items="@_policies" Hover="true" Dense="true" Striped="true" RowsPerPage="5">
+            <HeaderContent>
+                <MudTh>Instance ID</MudTh>
+                <MudTh>Target Type</MudTh>
+                <MudTh>Target</MudTh>
+                <MudTh>Operation</MudTh>
+                <MudTh>Provider</MudTh>
+                <MudTh>Rules</MudTh>
+                <MudTh>Created</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Instance ID">
+                    <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Outlined">
+                        @(TruncateId(context.InstanceId))
+                    </MudChip>
+                </MudTd>
+                <MudTd DataLabel="Target Type">
+                    <MudChip T="string" Size="Size.Small" Color="@GetTargetTypeColor(context.TargetType)">
+                        @(context.TargetType ?? "N/A")
+                    </MudChip>
+                </MudTd>
+                <MudTd DataLabel="Target">
+                    <MudText Typo="Typo.body2">@(context.Target ?? "N/A")</MudText>
+                </MudTd>
+                <MudTd DataLabel="Operation">
+                    <MudText Typo="Typo.body2">@(context.TargetOperation ?? "All")</MudText>
+                </MudTd>
+                <MudTd DataLabel="Provider">
+                    <MudText Typo="Typo.body2">@(context.Provider ?? "N/A")</MudText>
+                </MudTd>
+                <MudTd DataLabel="Rules">
+                    @if (context.Rules?.Any() == true)
+                    {
+                        <MudStack Row="true" Spacing="1">
+                            @foreach (var rule in context.Rules.Take(2))
+                            {
+                                <MudChip T="string" Size="Size.Small" Color="@(rule.Effect == "ALLOW" ? Color.Success : Color.Error)" Variant="Variant.Filled">
+                                    @rule.Effect
+                                </MudChip>
+                            }
+                            @if (context.Rules.Count > 2)
+                            {
+                                <MudChip T="string" Size="Size.Small">+@(context.Rules.Count - 2)</MudChip>
+                            }
+                        </MudStack>
+                    }
+                    else
+                    {
+                        <MudText Typo="Typo.body2" Color="Color.Secondary">No rules</MudText>
+                    }
+                </MudTd>
+                <MudTd DataLabel="Created">
+                    <MudText Typo="Typo.caption">@FormatDate(context.CreatedAt)</MudText>
+                </MudTd>
+            </RowTemplate>
+            <PagerContent>
+                <MudTablePager PageSizeOptions="new int[] { 5, 10, 25 }" />
+            </PagerContent>
+        </MudTable>
+        
+        <MudText Typo="Typo.caption" Class="mt-2">
+            Total: @_policies.Count policies
+        </MudText>
+    }
+</MudPaper>
+
+@* Authorization Tokens Table *@
+<MudPaper Class="pa-4 mt-4" Elevation="2">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-3">
+        <MudIcon Icon="@Icons.Material.Filled.Token" Color="Color.Warning" />
+        <MudText Typo="Typo.h6">Authorization Tokens</MudText>
+        <MudSpacer />
+        <MudButton Variant="Variant.Outlined" Color="Color.Default" StartIcon="@Icons.Material.Filled.Refresh"
+                   OnClick="LoadTokensAsync" Disabled="_loadingTokens" Size="Size.Small">
+            Refresh
+        </MudButton>
+    </MudStack>
+    <MudDivider Class="mb-3" />
+    
+    <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-3">
+        Authorization tokens provide secure, time-limited or usage-limited access for consumers to specific services.
+    </MudText>
+
+    @if (_loadingTokens)
+    {
+        <MudProgressLinear Color="Color.Warning" Indeterminate="true" />
+    }
+    else if (_tokens == null || !_tokens.Any())
+    {
+        <MudAlert Severity="Severity.Info">
+            No authorization tokens are currently issued. Tokens are generated when consumers request access to protected services.
+        </MudAlert>
+    }
+    else
+    {
+        <MudTable Items="@_tokens" Hover="true" Dense="true" Striped="true" RowsPerPage="5">
+            <HeaderContent>
+                <MudTh>Token Reference</MudTh>
+                <MudTh>Type</MudTh>
+                <MudTh>Consumer</MudTh>
+                <MudTh>Provider</MudTh>
+                <MudTh>Target</MudTh>
+                <MudTh>Usage</MudTh>
+                <MudTh>Expires</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Token Reference">
+                    <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Outlined">
+                        @(TruncateId(context.TokenReference))
+                    </MudChip>
+                </MudTd>
+                <MudTd DataLabel="Type">
+                    <MudChip T="string" Size="Size.Small" Color="@GetTokenTypeColor(context.TokenType)">
+                        @(context.TokenType ?? "N/A")
+                    </MudChip>
+                </MudTd>
+                <MudTd DataLabel="Consumer">
+                    <MudStack>
+                        <MudText Typo="Typo.body2">@(context.Consumer ?? "N/A")</MudText>
+                        @if (!string.IsNullOrEmpty(context.ConsumerCloud))
+                        {
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">@context.ConsumerCloud</MudText>
+                        }
+                    </MudStack>
+                </MudTd>
+                <MudTd DataLabel="Provider">
+                    <MudText Typo="Typo.body2">@(context.Provider ?? "N/A")</MudText>
+                </MudTd>
+                <MudTd DataLabel="Target">
+                    <MudStack>
+                        <MudText Typo="Typo.body2">@(context.Target ?? "N/A")</MudText>
+                        @if (!string.IsNullOrEmpty(context.TargetOperation))
+                        {
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">@context.TargetOperation</MudText>
+                        }
+                    </MudStack>
+                </MudTd>
+                <MudTd DataLabel="Usage">
+                    @if (context.UsageLimit.HasValue)
+                    {
+                        <MudText Typo="Typo.body2">@(context.UsageCount ?? 0) / @context.UsageLimit</MudText>
+                    }
+                    else
+                    {
+                        <MudText Typo="Typo.body2" Color="Color.Secondary">Unlimited</MudText>
+                    }
+                </MudTd>
+                <MudTd DataLabel="Expires">
+                    <MudChip T="string" Size="Size.Small" Color="@GetExpiryColor(context.ExpiresAt)">
+                        @GetExpiryText(context.ExpiresAt)
+                    </MudChip>
+                </MudTd>
+            </RowTemplate>
+            <PagerContent>
+                <MudTablePager PageSizeOptions="new int[] { 5, 10, 25 }" />
+            </PagerContent>
+        </MudTable>
+        
+        <MudText Typo="Typo.caption" Class="mt-2">
+            Total: @_tokens.Count tokens
+        </MudText>
+    }
+</MudPaper>
+
+@code {
+    private ArrowheadSettings _settings = new();
+    private bool _loading = true;
+    private bool _loadingPolicies = true;
+    private bool _loadingTokens = true;
+    private bool _isHealthy;
+    private List<MgmtAuthorizationPolicyDto> _policies = new();
+    private List<MgmtAuthorizationTokenDto> _tokens = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _settings = ManagementService.GetSettings();
+        await Task.WhenAll(CheckHealthAsync(), LoadPoliciesAsync(), LoadTokensAsync());
+    }
+
+    private async Task CheckHealthAsync()
+    {
+        _loading = true;
+        StateHasChanged();
+        
+        try
+        {
+            _isHealthy = await ManagementService.CheckAuthorizationHealthAsync();
+        }
+        catch
+        {
+            _isHealthy = false;
+        }
+        finally
+        {
+            _loading = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task LoadPoliciesAsync()
+    {
+        _loadingPolicies = true;
+        StateHasChanged();
+        
+        try
+        {
+            var response = await ManagementService.QueryAuthorizationPoliciesAsync();
+            _policies = response.Entries;
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error loading policies: {ex.Message}", Severity.Error);
+            _policies = new();
+        }
+        finally
+        {
+            _loadingPolicies = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task LoadTokensAsync()
+    {
+        _loadingTokens = true;
+        StateHasChanged();
+        
+        try
+        {
+            var response = await ManagementService.QueryAuthorizationTokensAsync();
+            _tokens = response.Entries;
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error loading tokens: {ex.Message}", Severity.Error);
+            _tokens = new();
+        }
+        finally
+        {
+            _loadingTokens = false;
+            StateHasChanged();
+        }
+    }
+
+    private string TruncateId(string? id)
+    {
+        if (string.IsNullOrEmpty(id)) return "N/A";
+        return id.Length > 16 ? id[..16] + "..." : id;
+    }
+
+    private string FormatDate(string? dateStr)
+    {
+        if (string.IsNullOrEmpty(dateStr)) return "N/A";
+        if (DateTime.TryParse(dateStr, out var date))
+        {
+            return date.ToString("yyyy-MM-dd HH:mm");
+        }
+        return dateStr;
+    }
+
+    private Color GetTargetTypeColor(string? targetType)
+    {
+        return targetType?.ToUpperInvariant() switch
+        {
+            "SERVICE" => Color.Primary,
+            "SERVICE_OPERATION" => Color.Secondary,
+            "EVENT_TYPE" => Color.Tertiary,
+            _ => Color.Default
+        };
+    }
+
+    private Color GetTokenTypeColor(string? tokenType)
+    {
+        return tokenType?.ToUpperInvariant() switch
+        {
+            "TIME_LIMITED_TOKEN" => Color.Info,
+            "USAGE_LIMITED_TOKEN" => Color.Warning,
+            "INFINITE_TOKEN" => Color.Success,
+            _ => Color.Default
+        };
+    }
+
+    private Color GetExpiryColor(string? dateStr)
+    {
+        if (string.IsNullOrEmpty(dateStr)) return Color.Success;
+        if (DateTime.TryParse(dateStr, out var date))
+        {
+            var diff = date - DateTime.UtcNow;
+            if (diff.TotalSeconds < 0) return Color.Error;
+            if (diff.TotalHours < 1) return Color.Error;
+            if (diff.TotalDays < 1) return Color.Warning;
+            return Color.Success;
+        }
+        return Color.Success;
+    }
+
+    private string GetExpiryText(string? dateStr)
+    {
+        if (string.IsNullOrEmpty(dateStr)) return "Never";
+        if (DateTime.TryParse(dateStr, out var date))
+        {
+            var diff = date - DateTime.UtcNow;
+            if (diff.TotalSeconds < 0) return "Expired";
+            if (diff.TotalHours < 1) return $"{(int)diff.TotalMinutes}m left";
+            if (diff.TotalDays < 1) return $"{(int)diff.TotalHours}h left";
+            if (diff.TotalDays < 7) return $"{(int)diff.TotalDays}d left";
+            return date.ToString("MMM dd");
+        }
+        return dateStr;
+    }
+}

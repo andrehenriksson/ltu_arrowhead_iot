@@ -1,0 +1,97 @@
+﻿@inherits LayoutComponentBase
+
+<MudThemeProvider Theme="_theme" IsDarkMode="_isDarkMode" />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<MudLayout>
+    <MudAppBar Elevation="1" Dense="true" Color="Color.Primary">
+        <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="@ToggleDrawer" />
+        <MudIcon Icon="@Icons.Material.Filled.Hub" Size="Size.Large" Class="mr-2" />
+        <MudText Typo="Typo.h6" Class="ml-2">Arrowhead Management Portal</MudText>
+        <MudSpacer />
+        <MudChip T="string" Color="Color.Surface" Size="Size.Small" Class="mr-2">v5.2</MudChip>
+        <MudTooltip Text="@(_isDarkMode ? "Light Mode" : "Dark Mode")">
+            <MudIconButton Icon="@(_isDarkMode ? Icons.Material.Filled.LightMode : Icons.Material.Filled.DarkMode)" 
+                           Color="Color.Inherit" OnClick="@ToggleDarkMode" />
+        </MudTooltip>
+        <MudTooltip Text="Settings">
+            <MudIconButton Icon="@Icons.Material.Filled.Settings" Color="Color.Inherit" Href="/settings" />
+        </MudTooltip>
+    </MudAppBar>
+    
+    <MudDrawer @bind-Open="_drawerOpen" ClipMode="DrawerClipMode.Always" Elevation="2" Variant="DrawerVariant.Mini"
+               OpenMiniOnHover="true">
+        <MudNavMenu>
+            <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Dashboard">Dashboard</MudNavLink>
+            
+            <MudText Typo="Typo.caption" Class="px-4 mt-4 mb-1" Style="opacity: 0.6;">SERVICE REGISTRY</MudText>
+            <MudNavLink Href="/systems" Icon="@Icons.Material.Filled.Dns">Systems</MudNavLink>
+            <MudNavLink Href="/services" Icon="@Icons.Material.Filled.Cloud">Services</MudNavLink>
+            <MudNavLink Href="/devices" Icon="@Icons.Material.Filled.Devices">Devices</MudNavLink>
+            
+            <MudText Typo="Typo.caption" Class="px-4 mt-4 mb-1" Style="opacity: 0.6;">SECURITY</MudText>
+            <MudNavLink Href="/authorization" Icon="@Icons.Material.Filled.Policy">Authorization</MudNavLink>
+            
+            <MudText Typo="Typo.caption" Class="px-4 mt-4 mb-1" Style="opacity: 0.6;">ORCHESTRATION</MudText>
+            <MudNavLink Href="/orchestration" Icon="@Icons.Material.Filled.Hub">Orchestration</MudNavLink>
+            
+            <MudDivider Class="my-4" />
+            
+            <MudNavLink Href="/settings" Icon="@Icons.Material.Filled.Settings">Settings</MudNavLink>
+        </MudNavMenu>
+    </MudDrawer>
+    
+    <MudMainContent>
+        <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="py-4">
+            @Body
+        </MudContainer>
+    </MudMainContent>
+</MudLayout>
+
+@code {
+    private bool _drawerOpen = true;
+    private bool _isDarkMode = false;
+
+    private MudTheme _theme = new()
+    {
+        PaletteLight = new PaletteLight()
+        {
+            Primary = "#1565c0",
+            Secondary = "#00897b",
+            AppbarBackground = "#1565c0",
+            Background = "#fafafa",
+            DrawerBackground = "#ffffff",
+            Surface = "#ffffff",
+            Success = "#43a047",
+            Warning = "#fb8c00",
+            Error = "#e53935",
+            Info = "#1e88e5"
+        },
+        PaletteDark = new PaletteDark()
+        {
+            Primary = "#64b5f6",
+            Secondary = "#80cbc4",
+            AppbarBackground = "#272727",
+            Background = "#121212",
+            DrawerBackground = "#1e1e1e",
+            Surface = "#272727",
+            Success = "#81c784",
+            Warning = "#ffb74d",
+            Error = "#e57373",
+            Info = "#64b5f6"
+        }
+    };
+
+    private void ToggleDrawer()
+    {
+        _drawerOpen = !_drawerOpen;
+    }
+
+    private void ToggleDarkMode()
+    {
+        _isDarkMode = !_isDarkMode;
+    }
+}
+

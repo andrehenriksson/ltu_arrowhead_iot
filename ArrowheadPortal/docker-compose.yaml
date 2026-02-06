@@ -1,0 +1,31 @@
+version: '3.8'
+
+services:
+  arrowhead-portal:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: arrowhead-portal
+    ports:
+      - "5080:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - Arrowhead__ValidateCertificates=false
+      - Arrowhead__ServiceRegistry__BaseUrl=https://serviceregistry:8443/serviceregistry
+      - Arrowhead__ConsumerAuthorization__BaseUrl=https://consumerauthorization:8445/consumerauthorization
+      - Arrowhead__DynamicOrchestration__BaseUrl=https://serviceorchestration:8446/serviceorchestration
+    networks:
+      - arrowhead-network
+    restart: unless-stopped
+    depends_on:
+      - serviceregistry
+      - consumerauthorization
+      - serviceorchestration
+
+  # Note: These are placeholders. In production, point to your actual Arrowhead core services
+  # or remove these services and configure the portal to connect to external services.
+  
+networks:
+  arrowhead-network:
+    external: true
+    name: arrowhead_default
